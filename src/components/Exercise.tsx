@@ -3,6 +3,7 @@ import type { ExerciseBlock } from '../course/parse'
 import { Editor } from './Editor'
 import { Output } from './Output'
 import { Md } from './Md'
+import type { RunResult } from '../py/types'
 import { useRun } from '../py/useRun'
 import { useProgress, XP } from '../store/progress'
 import { IconBulb, IconCheck, IconEye, IconPlay, IconReset, IconStop, IconX } from './icons'
@@ -16,7 +17,7 @@ export function Exercise({ block, solvedKey }: { block: ExerciseBlock; solvedKey
   const [attempts, setAttempts] = useState(0)
   const [hint, setHint] = useState(false)
   const [showSolution, setShowSolution] = useState(false)
-  const [checked, setChecked] = useState(false)
+  const [tests, setTests] = useState<RunResult['tests']>([])
   const { run, stop, running, live, status, result, slow } = useRun()
 
   const update = (v: string) => {
@@ -27,18 +28,17 @@ export function Exercise({ block, solvedKey }: { block: ExerciseBlock; solvedKey
   const check = useCallback(async () => {
     const r = await run(code, { tests: block.tests })
     if (!r) return
-    setChecked(true)
+    setTests(r.tests)
     setAttempts((a) => a + 1)
     const pass = r.ok && r.tests.length > 0 && r.tests.every((t) => t.ok)
     if (pass) markSolved(solvedKey, XP.exercise)
   }, [run, code, block.tests, markSolved, solvedKey])
 
   const justRun = useCallback(() => {
-    setChecked(false)
+    setTests([])
     run(code)
   }, [run, code])
 
-  const tests = checked && result ? result.tests : []
   const passed = tests.length > 0 && tests.every((t) => t.ok)
 
   return (

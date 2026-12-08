@@ -1,11 +1,23 @@
+import { useLayoutEffect, useRef } from 'react'
 import type { RunResult } from '../py/types'
 
 export function Output({ live, result, status }: { live: string; result: RunResult | null; status?: string }) {
   const text = result ? result.output : live
-  if (!text && !result?.error && !status) return null
+  const running = status !== undefined
+  const ref = useRef<HTMLDivElement>(null)
+  const lastHeight = useRef(0)
+  // While a program runs, the block never gets shorter than the previous output.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.minHeight = running ? `${lastHeight.current}px` : ''
+    if (!running) lastHeight.current = el.offsetHeight
+  })
+  // A silent previous run had no block, so don't add one while re-running.
+  if (!text && !result?.error && (!status || result)) return null
   return (
-    <div className="output" aria-live="polite">
-      {status && !result && <div className="output-status">{status}</div>}
+    <div ref={ref} className={running && result ? 'output is-stale' : 'output'} aria-live="polite">
+      {status && !result && !text && <div className="output-status">{status}</div>}
       {text && <pre className="output-text">{text}</pre>}
       {result?.error && <pre className="output-error">{result.error}</pre>}
       {result && !text && !result.error && <div className="output-empty">Программа ничего не вывела</div>}
