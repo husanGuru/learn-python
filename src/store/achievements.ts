@@ -1,0 +1,52 @@
+import type { ProgressState } from './progress'
+import { flatLessons } from '../course/course'
+
+export interface Achievement {
+  id: string
+  icon: string
+  title: string
+  description: string
+  test: (s: ProgressState) => boolean
+}
+
+const count = (o: Record<string, unknown>) => Object.keys(o).length
+const exercises = (s: ProgressState) => Object.keys(s.solved).filter((k) => /#e\d+$/.test(k)).length
+const firstTries = (s: ProgressState) => Object.values(s.firstTry).filter(Boolean).length
+
+const moduleDone = (s: ProgressState) => {
+  const mods = new Map<string, string[]>()
+  for (const l of flatLessons) {
+    const key = `${l.track.id}/${l.module.id}`
+    mods.set(key, [...(mods.get(key) ?? []), l.id])
+  }
+  return [...mods.values()].some((ids) => ids.every((id) => s.completed[id]))
+}
+const trackDone = (trackId: string) => (s: ProgressState) =>
+  flatLessons.filter((l) => l.track.id === trackId).every((l) => s.completed[l.id])
+
+export const achievements: Achievement[] = [
+  { id: 'hello', icon: '👋', title: 'Hello, World!', description: 'Запусти свой первый код', test: (s) => s.runs >= 1 },
+  { id: 'first-lesson', icon: '🌱', title: 'Первый урок', description: 'Пройди первый урок', test: (s) => count(s.completed) >= 1 },
+  { id: 'lessons-5', icon: '📗', title: 'Разогрев', description: 'Пройди 5 уроков', test: (s) => count(s.completed) >= 5 },
+  { id: 'lessons-25', icon: '📚', title: 'Книжный червь', description: 'Пройди 25 уроков', test: (s) => count(s.completed) >= 25 },
+  { id: 'lessons-60', icon: '🏛️', title: 'Энциклопедист', description: 'Пройди 60 уроков', test: (s) => count(s.completed) >= 60 },
+  { id: 'solver-1', icon: '🧩', title: 'Решатель', description: 'Реши первую задачу', test: (s) => exercises(s) >= 1 },
+  { id: 'solver-20', icon: '🛠️', title: 'Мастеровой', description: 'Реши 20 задач', test: (s) => exercises(s) >= 20 },
+  { id: 'solver-75', icon: '⚙️', title: 'Машина', description: 'Реши 75 задач', test: (s) => exercises(s) >= 75 },
+  { id: 'sniper', icon: '🎯', title: 'Снайпер', description: '10 ответов в квизах с первой попытки', test: (s) => firstTries(s) >= 10 },
+  { id: 'runs-100', icon: '🏃', title: 'Экспериментатор', description: 'Запусти код 100 раз', test: (s) => s.runs >= 100 },
+  { id: 'streak-3', icon: '🔥', title: 'В ритме', description: 'Занимайся 3 дня подряд', test: (s) => s.bestStreak >= 3 },
+  { id: 'streak-7', icon: '☄️', title: 'Неделя огня', description: 'Занимайся 7 дней подряд', test: (s) => s.bestStreak >= 7 },
+  { id: 'streak-30', icon: '🌋', title: 'Железная воля', description: 'Занимайся 30 дней подряд', test: (s) => s.bestStreak >= 30 },
+  { id: 'module', icon: '🧱', title: 'Модуль закрыт', description: 'Пройди все уроки одного модуля', test: moduleDone },
+  { id: 'basics', icon: '🐍', title: 'Питонист', description: 'Пройди трек «Основы Python»', test: trackDone('basics') },
+  { id: 'advanced', icon: '🧠', title: 'Питонист+', description: 'Пройди трек «Продвинутый Python»', test: trackDone('advanced') },
+  { id: 'xp-1000', icon: '💎', title: 'Тысячник', description: 'Набери 1000 XP', test: (s) => s.xp >= 1000 },
+  {
+    id: 'night-owl',
+    icon: '🦉',
+    title: 'Сова',
+    description: 'Реши задачу после полуночи',
+    test: (s) => Object.values(s.solved).some((t) => new Date(t).getHours() < 5),
+  },
+]

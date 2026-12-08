@@ -1,0 +1,41 @@
+{
+  "name": "learn-python",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "prepare:py": "node scripts/copy-pyodide.mjs",
+    "predev": "npm run prepare:py",
+    "dev": "vite",
+    "prebuild": "npm run prepare:py",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "check:content": "node scripts/check-content.ts",
+    "test:e2e": "python3 scripts/e2e.py",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "@codemirror/lang-python": "^6.2.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@uiw/codemirror-theme-github": "^4.25.14",
+    "@uiw/react-codemirror": "^4.25.14",
+    "pyodide": "^314.0.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.18.7",
+    "remark-gfm": "^4.0.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}
