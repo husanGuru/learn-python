@@ -18,7 +18,8 @@ export function useRun() {
       if (busy.current) return null
       busy.current = true
       setRunning(true)
-      setResult(null)
+      // The previous result stays on screen until the new run has something to
+      // show, otherwise the page below collapses and jumps back.
       setLive('')
       setSlow(false)
       const pyStatus = usePyStatus.getState().status
@@ -27,7 +28,10 @@ export function useRun() {
       try {
         const r = await py.run(code, {
           ...opts,
-          onStdout: (t) => setLive((s) => s + t),
+          onStdout: (t) => {
+            setResult(null)
+            setLive((s) => s + t)
+          },
           onStatus: (t) => setStatus(t.replace(/^Loading /, 'Загружаю ').replace(/^Loaded /, 'Загружено: ')),
         })
         setResult(r)
