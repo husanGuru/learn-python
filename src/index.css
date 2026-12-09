@@ -592,8 +592,10 @@ a.side-link:hover { background: var(--hover); color: var(--ink); }
 }
 @media (max-width: 640px) {
   .topbar-inner { gap: 10px; padding: 0 14px; }
-  .nav a { padding: 6px 7px; font-size: 0.88rem; }
-  .xpbar, .brand-name { display: none; }
+  .nav { gap: 0; }
+  .nav a { padding: 6px 5px; font-size: 0.84rem; }
+  .xpbar, .brand-name, .stat-level .lvl { display: none; }
+  .topbar-inner { gap: 4px; padding: 0 10px; }
   .stats { gap: 8px; padding: 6px; }
   .page { padding-top: 32px; }
   .quiz, .exercise { padding: 16px; margin-left: -4px; margin-right: -4px; }
@@ -655,3 +657,12 @@ a.side-link:hover { background: var(--hover); color: var(--ink); }
 .flow-body strong { display: block; margin-bottom: 2px; }
 .flow-text { font-size: 0.94rem; color: var(--ink-2); }
 .flow-text > :last-child { margin-bottom: 0; }
+
+/* ── Projects / cheat sheets ────────────────────────── */
+.project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 20px; }
+.project-card { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); text-decoration: none; color: inherit; }
+.project-card:hover { border-color: var(--accent); }
+.project-card h3 { margin: 0; }
+.project-card p { margin: 0; flex: 1; }
+.track-hero .btn + .btn { margin-left: 8px; }
+.cheatsheet .lesson, .project .lesson { max-width: 760px; }

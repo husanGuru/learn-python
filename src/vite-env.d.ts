@@ -4,3 +4,8 @@ declare module '*.py?raw' {
   const src: string
   export default src
 }
+
+declare module 'virtual:project-dotfiles' {
+  const files: Record<string, string>
+  export default files
+}

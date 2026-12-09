@@ -5,6 +5,8 @@ import { TrackPage } from './pages/TrackPage'
 import { LessonPage } from './pages/LessonPage'
 import { Profile } from './pages/Profile'
 import { Playground } from './pages/Playground'
+import { Cheatsheet } from './pages/Cheatsheet'
+import { Projects, ProjectPage } from './pages/Projects'
 import { NotFound } from './pages/NotFound'
 
 // HashRouter: works on GitHub Pages without any 404 redirect tricks.
@@ -15,6 +17,9 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="t/:trackId" element={<TrackPage />} />
+          <Route path="t/:trackId/cheatsheet" element={<Cheatsheet />} />
+          <Route path="projects" element={<Projects />} />
+          <Route path="projects/:slug" element={<ProjectPage />} />
           <Route path="t/:trackId/:slug" element={<LessonPage />} />
           <Route path="playground" element={<Playground />} />
           <Route path="me" element={<Profile />} />

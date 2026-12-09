@@ -25,6 +25,7 @@ export function Layout() {
           </Link>
           <nav className="nav">
             <NavLink to="/" end>Курс</NavLink>
+            <NavLink to="/projects">Проекты</NavLink>
             <NavLink to="/playground">Песочница</NavLink>
             <NavLink to="/me">Профиль</NavLink>
           </nav>

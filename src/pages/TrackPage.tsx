@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { getTrack, lessonsOfTrack } from '../course/course'
 import { useProgress } from '../store/progress'
 import { IconCheck, IconLock } from '../components/icons'
+import { hasCheatsheet } from '../course/extras'
 import { NotFound } from './NotFound'
 
 export function TrackPage() {
@@ -26,6 +27,11 @@ export function TrackPage() {
             {done} из {lessons.length} уроков
           </span>
         </div>
+        {hasCheatsheet(track.id) && (
+          <Link className="btn btn-ghost" to={`/t/${track.id}/cheatsheet`} data-testid="cheatsheet-link">
+            Шпаргалка по треку
+          </Link>
+        )}
         {next && (
           <Link className="btn btn-primary" to={`/t/${track.id}/${next.slug}`}>
             {done ? 'Продолжить' : 'Начать'}: {next.title}

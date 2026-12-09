@@ -154,6 +154,42 @@ with sync_playwright() as p:
         page.screenshot(path=SHOTS / "playground.png")
     step("input() берёт значения из поля «Ввод»", input_works)
 
+    def predict_block():
+        page.goto(URL + "#/t/basics/numbers")
+        pr = page.locator("[data-testid=predict]").first
+        expect(pr).to_be_visible()
+        pr.locator("[data-testid=predict-input]").fill("definitely wrong")
+        pr.locator("[data-testid=predict-check]").click()
+        expect(pr.locator(".quiz-retry")).to_be_visible(timeout=30000)
+    step("«что выведет»: неверный ответ отклоняется", predict_block)
+
+    def order_block():
+        page.goto(URL + "#/t/basics/strings")
+        o = page.locator("[data-testid=order]").first
+        expect(o).to_be_visible()
+        o.locator("[data-testid=order-check]").click()
+        expect(o.locator(".quiz-retry, .ex-success").first).to_be_visible(timeout=30000)
+    step("«собери программу»: проверка срабатывает", order_block)
+
+    def error_help():
+        page.goto(URL + "#/playground")
+        page.locator(".cm-content").first.click()
+        page.keyboard.press("Control+A")
+        page.keyboard.type("print(nme)")
+        page.locator("[data-testid=run]").click()
+        expect(page.locator("[data-testid=error-help]")).to_be_visible(timeout=30000)
+    step("ошибка получает объяснение по-русски", error_help)
+
+    def extras_pages():
+        page.goto(URL + "#/t/basics")
+        page.locator("[data-testid=cheatsheet-link]").click()
+        expect(page.locator(".cheatsheet h1")).to_be_visible()
+        page.goto(URL + "#/projects/fastapi-todo")
+        with page.expect_download() as d:
+            page.locator("[data-testid=download-project]").click()
+        assert d.value.suggested_filename == "fastapi-todo.zip"
+    step("шпаргалка открывается, проект скачивается", extras_pages)
+
     def profile():
         page.goto(URL + "#/me")
         expect(page.locator(".ach.got").first).to_be_visible()
