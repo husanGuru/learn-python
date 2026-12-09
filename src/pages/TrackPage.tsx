@@ -9,6 +9,7 @@ export function TrackPage() {
   const { trackId = '' } = useParams()
   const track = getTrack(trackId)
   const completed = useProgress((s) => s.completed)
+  const best = useProgress((s) => s.exams[trackId])
   if (!track) return <NotFound />
   const lessons = lessonsOfTrack(track.id)
   const done = lessons.filter((l) => completed[l.id]).length
@@ -27,6 +28,9 @@ export function TrackPage() {
             {done} из {lessons.length} уроков
           </span>
         </div>
+        <Link className="btn btn-ghost" to={`/t/${track.id}/exam`} data-testid="exam-link">
+          Экзамен{best !== undefined ? ` · ${best}%` : ''}
+        </Link>
         {hasCheatsheet(track.id) && (
           <Link className="btn btn-ghost" to={`/t/${track.id}/cheatsheet`} data-testid="cheatsheet-link">
             Шпаргалка по треку

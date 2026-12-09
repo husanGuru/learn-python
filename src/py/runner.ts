@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { RunResult, WorkerOut } from './types'
+import type { RunResult, TraceResult, WorkerOut } from './types'
 
 export type PyStatus = 'idle' | 'loading' | 'ready' | 'running' | 'error'
 
@@ -19,6 +19,7 @@ class PyRunner {
   private readyPromise: Promise<void> | null = null
   private seq = 0
   private pending = new Map<number, Pending>()
+  private traces = new Map<number, (r: TraceResult) => void>()
 
   /** Start loading Python in the background (idempotent). */
   warmup() {
@@ -39,6 +40,9 @@ class PyRunner {
           this.pending.get(m.id)?.onStdout?.(m.text)
         } else if (m.type === 'status') {
           this.pending.get(m.id)?.onStatus?.(m.text)
+        } else if (m.type === 'trace-result') {
+          this.traces.get(m.id)?.(m.result)
+          this.traces.delete(m.id)
         } else if (m.type === 'result') {
           const p = this.pending.get(m.id)
           this.pending.delete(m.id)
@@ -82,6 +86,23 @@ class PyRunner {
     })
   }
 
+  /** Record every executed line with a snapshot of variables (the «По шагам» view). */
+  async trace(code: string, inputs: string[] = []): Promise<TraceResult> {
+    const id = ++this.seq
+    return new Promise<TraceResult>((resolve) => {
+      this.traces.set(id, resolve)
+      this.warmup()
+        .then(() => {
+          if (!this.traces.has(id) || !this.worker) return
+          this.worker.postMessage({ type: 'trace', id, code, inputs })
+        })
+        .catch((err: Error) => {
+          this.traces.delete(id)
+          resolve({ steps: [], error: `Не удалось загрузить Python: ${err.message}`, truncated: false })
+        })
+    })
+  }
+
   /** Kill a runaway program (infinite loop) and boot a fresh interpreter. */
   stop() {
     this.worker?.terminate()
@@ -95,6 +116,8 @@ class PyRunner {
       })
     }
     this.pending.clear()
+    for (const t of this.traces.values()) t({ steps: [], error: 'Выполнение остановлено.', truncated: false })
+    this.traces.clear()
     this.worker = null
     this.readyPromise = null
     this.warmup()

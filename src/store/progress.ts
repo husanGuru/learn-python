@@ -34,6 +34,9 @@ export interface ProgressState {
   unlocked: Record<string, number> // achievement id -> timestamp
   theme: Theme
   code: Record<string, string> // saved editor contents per exercise
+  review: Record<string, { box: number; due: string }> // spaced repetition of quiz questions
+  reviewed: number // answers given in review sessions
+  exams: Record<string, number> // trackId -> best exam score, %
 
   addXp: (amount: number) => void
   markSolved: (key: string, xp: number, firstTry?: boolean) => void
@@ -43,6 +46,17 @@ export interface ProgressState {
   setTheme: (t: Theme) => void
   saveCode: (key: string, code: string) => void
   reset: () => void
+  reviewResult: (key: string, ok: boolean) => void
+  examResult: (trackId: string, pct: number) => void
+}
+
+/** Days until the next review for each Leitner box. */
+export const REVIEW_DAYS = [1, 3, 7, 14, 30]
+export const EXAM_PASS = 80
+export const addDays = (d: string, n: number) => {
+  const dt = new Date(d + 'T12:00:00')
+  dt.setDate(dt.getDate() + n)
+  return today(dt)
 }
 
 const initial = {
@@ -57,6 +71,9 @@ const initial = {
   unlocked: {},
   theme: 'system' as Theme,
   code: {},
+  review: {} as Record<string, { box: number; due: string }>,
+  reviewed: 0,
+  exams: {} as Record<string, number>,
 }
 
 export const useProgress = create<ProgressState>()(
@@ -118,6 +135,24 @@ export const useProgress = create<ProgressState>()(
         setTheme: (theme) => set({ theme }),
         saveCode: (key, code) => set((s) => ({ code: { ...s.code, [key]: code } })),
         reset: () => set({ ...initial, theme: get().theme }),
+        reviewResult: (key, ok) => {
+          const cur = get().review[key]
+          const box = ok ? Math.min((cur?.box ?? -1) + 1, REVIEW_DAYS.length - 1) : 0
+          set((s) => ({ review: { ...s.review, [key]: { box, due: addDays(today(), REVIEW_DAYS[box]) } }, reviewed: s.reviewed + 1 }))
+          if (ok) get().addXp(2)
+          else touchDay()
+          checkAchievements()
+        },
+        examResult: (trackId, pct) => {
+          const best = get().exams[trackId] ?? 0
+          const firstPass = pct >= EXAM_PASS && best < EXAM_PASS
+          set((s) => ({ exams: { ...s.exams, [trackId]: Math.max(best, pct) } }))
+          if (firstPass) {
+            toast({ icon: '🏅', title: 'Экзамен сдан!', text: `${pct}% · +50 XP`, kind: 'achievement' })
+            get().addXp(50)
+          } else touchDay()
+          checkAchievements()
+        },
       }
     },
     { name: 'learn-python-progress', version: 1 },
@@ -125,7 +160,7 @@ export const useProgress = create<ProgressState>()(
 )
 
 // ── Backup: progress lives only in this browser, so let people carry it as a file ──
-const DATA_KEYS = ['xp', 'completed', 'solved', 'firstTry', 'activity', 'streak', 'bestStreak', 'lastActive', 'runs', 'lastLesson', 'unlocked', 'theme', 'code'] as const
+const DATA_KEYS = ['xp', 'completed', 'solved', 'firstTry', 'activity', 'streak', 'bestStreak', 'lastActive', 'runs', 'lastLesson', 'unlocked', 'theme', 'code', 'review', 'reviewed', 'exams'] as const
 
 export function exportProgress(): string {
   const s = useProgress.getState()

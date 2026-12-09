@@ -34,6 +34,12 @@ export function Home() {
             </span>
           </Link>
         )}
+        <nav className="quick-links">
+          <Link to="/review">🔁 Повторение</Link>
+          <Link to="/projects">🧰 Проекты</Link>
+          <Link to="/playground">🧪 Песочница</Link>
+          <Link to="/search">🔎 Поиск</Link>
+        </nav>
       </section>
 
       <section>

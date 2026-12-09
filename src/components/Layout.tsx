@@ -25,11 +25,15 @@ export function Layout() {
           </Link>
           <nav className="nav">
             <NavLink to="/" end>Курс</NavLink>
-            <NavLink to="/projects">Проекты</NavLink>
-            <NavLink to="/playground">Песочница</NavLink>
+            <NavLink to="/review">Повторение</NavLink>
+            <NavLink to="/projects" className="nav-wide">Проекты</NavLink>
+            <NavLink to="/playground" className="nav-wide">Песочница</NavLink>
             <NavLink to="/me">Профиль</NavLink>
           </nav>
           <span className="spacer" />
+          <Link to="/search" className="btn btn-icon" aria-label="Поиск по курсу" title="Поиск по курсу" data-testid="search-link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          </Link>
           <Stats />
           <ThemeButton />
         </div>

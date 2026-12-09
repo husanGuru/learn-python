@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import harness from './harness.py?raw'
-import type { WorkerIn, WorkerOut, RunResult } from './types'
+import type { WorkerIn, WorkerOut, RunResult, TraceResult } from './types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let py: any = null
@@ -25,6 +25,22 @@ self.onmessage = async (e: MessageEvent<WorkerIn>) => {
       post({ type: 'ready' })
     } catch (err) {
       post({ type: 'init-error', error: String(err) })
+    }
+    return
+  }
+  if (msg.type === 'trace') {
+    await ready
+    const empty = (error: string): TraceResult => ({ steps: [], error, truncated: false })
+    try {
+      await py.loadPackagesFromImports(msg.code)
+      const trace = py.globals.get('__lp_trace')
+      const inputs = py.toPy(msg.inputs ?? [])
+      const raw: string = trace(msg.code, inputs)
+      inputs.destroy()
+      trace.destroy()
+      post({ type: 'trace-result', id: msg.id, result: JSON.parse(raw) as TraceResult })
+    } catch (err) {
+      post({ type: 'trace-result', id: msg.id, result: empty(String(err)) })
     }
     return
   }

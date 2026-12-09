@@ -4,12 +4,14 @@ import { Output } from './Output'
 import { useRun } from '../py/useRun'
 import type { CodeBlock } from '../course/parse'
 import { IconPlay, IconReset, IconStop } from './icons'
+import { Tracer } from './Tracer'
 
 export function CodeRunner({ block }: { block: CodeBlock }) {
   const [code, setCode] = useState(block.code)
   const needsInput = /\binput\s*\(/.test(code)
   const [inputs, setInputs] = useState((block.inputs ?? []).join('\n'))
   const { run, stop, running, live, status, result, slow } = useRun()
+  const [trace, setTrace] = useState<{ code: string; inputs: string[] } | null>(null)
 
   const onRun = useCallback(
     () => run(code, { inputs: needsInput ? inputs.split('\n') : [] }),
@@ -49,6 +51,11 @@ export function CodeRunner({ block }: { block: CodeBlock }) {
           </button>
         )}
         <span className="kbd-hint">Ctrl + Enter</span>
+        {!running && (
+          <button className="btn btn-ghost" onClick={() => setTrace({ code, inputs: needsInput ? inputs.split('\n') : [] })} data-testid="trace-open">
+            По шагам
+          </button>
+        )}
         <span className="spacer" />
         {changed && (
           <button className="btn btn-icon" title="Вернуть исходный код" onClick={() => setCode(block.code)}>
@@ -57,6 +64,7 @@ export function CodeRunner({ block }: { block: CodeBlock }) {
         )}
       </div>
       <Output live={live} result={result} status={running ? status : undefined} />
+      {trace && <Tracer key={trace.code} code={trace.code} inputs={trace.inputs} onClose={() => setTrace(null)} />}
     </div>
   )
 }

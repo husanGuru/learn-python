@@ -666,3 +666,48 @@ a.side-link:hover { background: var(--hover); color: var(--ink); }
 .project-card p { margin: 0; flex: 1; }
 .track-hero .btn + .btn { margin-left: 8px; }
 .cheatsheet .lesson, .project .lesson { max-width: 760px; }
+
+/* ── Step-by-step tracer ────────────────────────────── */
+.tracer { border-top: 1px solid var(--line); padding: 12px 16px 16px; background: var(--surface-2); }
+.tracer-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.tracer-bar input[type=range] { flex: 1 1 120px; min-width: 100px; accent-color: var(--accent); }
+.tracer-bar .btn { min-height: 34px; padding: 0 10px; }
+.tracer-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
+.tracer-code { list-style: none; margin: 0; padding: 6px 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); overflow-x: auto; font: 0.85rem/1.55 var(--font-mono); }
+.tracer-code li { display: flex; gap: 10px; padding: 0 10px; white-space: pre; }
+.tracer-code li.cur { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.tracer-code .ln { flex: none; width: 22px; text-align: right; color: var(--ink-3); }
+.tracer-code code { background: none; padding: 0; font: inherit; }
+.tracer-state { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.tframe { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); padding: 8px 10px; }
+.tframe-name { font: 600 0.7rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.tframe table { width: 100%; border-collapse: collapse; font: 0.84rem/1.5 var(--font-mono); }
+.tframe th { text-align: left; font-weight: 500; padding: 1px 10px 1px 0; color: var(--ink-2); white-space: nowrap; vertical-align: top; }
+.tframe td { word-break: break-word; }
+.tframe td code { background: none; padding: 0; font: inherit; }
+.tframe tr.chg { background: var(--warn-soft); }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 44px; margin-top: 4px; }
+.bars i { flex: 1; max-width: 22px; min-width: 4px; background: var(--accent); border-radius: 3px 3px 0 0; opacity: 0.85; }
+.tret { font: 0.85rem var(--font-mono); color: var(--ok); }
+.tout { margin: 0; font: 0.84rem/1.5 var(--font-mono); white-space: pre-wrap; }
+@media (max-width: 760px) { .tracer-grid { grid-template-columns: 1fr; } }
+
+/* ── Practice / search ──────────────────────────────── */
+.session .block-label .spacer { flex: 1; }
+.session .block-label a { text-transform: none; letter-spacing: 0; font-family: var(--font-sans); }
+.session-result { margin: 8px 0 20px; }
+.session-result ul { padding-left: 20px; }
+.review-start { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.review-start strong { font: 600 2rem var(--font-serif); }
+.review-start .btn { margin-left: auto; }
+.search-input { width: 100%; padding: 12px 14px; font-size: 1.05rem; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); }
+.search-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search-results { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+.search-results a { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); text-decoration: none; color: inherit; }
+.search-results a:hover { border-color: var(--accent); }
+.search-results .snippet { font-size: 0.9rem; color: var(--ink-2); }
+.search-results mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+.quick-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.quick-links a { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink-2); font-size: 0.92rem; background: var(--surface); }
+.quick-links a:hover { border-color: var(--accent); color: var(--ink); }
+@media (max-width: 640px) { .nav-wide { display: none; } }

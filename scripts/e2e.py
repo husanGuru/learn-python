@@ -190,6 +190,50 @@ with sync_playwright() as p:
         assert d.value.suggested_filename == "fastapi-todo.zip"
     step("шпаргалка открывается, проект скачивается", extras_pages)
 
+    def tracer():
+        page.goto(URL + "#/t/basics/lists")
+        code = page.locator(".code.runnable").first
+        code.locator("[data-testid=trace-open]").click()
+        tr = code.locator("[data-testid=tracer]")
+        expect(tr).to_be_visible(timeout=30000)
+        tr.locator("[data-testid=tracer-next]").click()
+        expect(tr.locator(".tracer-code li.cur")).to_have_count(1)
+        expect(tr.locator(".tframe").first).to_be_visible()
+    step("пошаговый режим: шаги и переменные", tracer)
+
+    def exam():
+        page.goto(URL + "#/t/basics/exam")
+        page.locator("[data-testid=exam-start]").click()
+        for _ in range(12):
+            sess = page.locator("[data-testid=session]")
+            expect(sess).to_be_visible(timeout=15000)
+            sess.locator(".quiz-opt").first.click()
+            sess.locator("[data-testid=session-next]").click()
+        expect(page.locator("[data-testid=exam-score]")).to_be_visible()
+    step("экзамен по треку: 12 вопросов и результат", exam)
+
+    def review():
+        page.goto(URL + "#/review")
+        page.evaluate("""() => {
+            const k = 'learn-python-progress'
+            const v = JSON.parse(localStorage.getItem(k) || '{"state":{},"version":1}')
+            v.state.completed = { ...(v.state.completed || {}), 'basics/print': Date.now() }
+            localStorage.setItem(k, JSON.stringify(v))
+        }""")
+        page.reload()
+        page.locator("[data-testid=review-start]").click()
+        sess = page.locator("[data-testid=session]")
+        expect(sess).to_be_visible(timeout=15000)
+        sess.locator(".quiz-opt").first.click()
+        expect(sess.locator("[data-testid=session-next]")).to_be_visible()
+    step("повторение: вопросы из пройденных уроков", review)
+
+    def search_works():
+        page.goto(URL + "#/search")
+        page.locator("[data-testid=search-input]").fill("словарь")
+        expect(page.locator("[data-testid=search-hit]").first).to_be_visible(timeout=15000)
+    step("поиск по курсу находит уроки", search_works)
+
     def profile():
         page.goto(URL + "#/me")
         expect(page.locator(".ach.got").first).to_be_visible()
