@@ -79,10 +79,14 @@ print("Число от 0 до 1:", random.random())
 import random
 
 random.seed(7)
-first = [random.randint(1, 100) for _ in range(3)]
+first = []
+for _ in range(3):
+    first.append(random.randint(1, 100))
 
 random.seed(7)
-second = [random.randint(1, 100) for _ in range(3)]
+second = []
+for _ in range(3):
+    second.append(random.randint(1, 100))
 
 print(first)
 print(second)
@@ -102,7 +106,11 @@ print(first == second)
 import math
 
 print(type(math))
-print([name for name in dir(math) if not name.startswith("_")][:10])
+names = []
+for name in dir(math):
+    if not name.startswith("_"):
+        names.append(name)
+print(names[:10])
 print(math.sqrt.__doc__)
 ```
 
@@ -272,9 +280,12 @@ assert "random" in _code, "Используй модуль random"
 import random
 
 def roll(n):
-    return [random.randint(1, 6) for _ in range(n)]
+    result = []
+    for _ in range(n):
+        result.append(random.randint(1, 6))
+    return result
 --- hint
-`random.randint(1, 6)` даёт одно число. Собери `n` таких чисел циклом или списковым включением.
+`random.randint(1, 6)` даёт одно число. Собери `n` таких чисел циклом `for` и `append()`.
 ```
 
 ```exercise

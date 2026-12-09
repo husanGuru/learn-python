@@ -89,7 +89,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.12", "3.13", "3.14"]
+        python-version: ["3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -106,7 +106,7 @@ from itertools import product
 
 matrix = {
     "os": ["ubuntu-latest", "windows-latest"],
-    "python-version": ["3.12", "3.13", "3.14"],
+    "python-version": ["3.13", "3.14", "3.15"],
 }
 
 keys = list(matrix)

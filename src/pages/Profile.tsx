@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { useProgress, levelOf, today, exportProgress, importProgress } from '../store/progress'
+import { useProgress, levelOf, today, exportProgress, importProgress, progressLink } from '../store/progress'
 import { toast } from '../store/toasts'
 import { achievements } from '../store/achievements'
 import { flatLessons } from '../course/course'
@@ -90,6 +90,21 @@ export function Profile() {
           <button className="btn btn-ghost" onClick={download} data-testid="export">
             Скачать прогресс
           </button>
+          <button
+            className="btn btn-ghost"
+            data-testid="copy-link"
+            onClick={async () => {
+              const link = await progressLink()
+              try {
+                await navigator.clipboard.writeText(link)
+                toast({ icon: '🔗', title: 'Ссылка скопирована', text: 'Открой её на другом устройстве' })
+              } catch {
+                prompt('Скопируй ссылку и открой её на другом устройстве:', link)
+              }
+            }}
+          >
+            Ссылка для переноса
+          </button>
           <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}>
             Загрузить из файла
           </button>
@@ -99,8 +114,8 @@ export function Profile() {
           </button>
         </div>
         <p className="muted small settings-note">
-          Прогресс хранится только в этом браузере. Скачай файл, чтобы не потерять его при очистке браузера или перенести на другое
-          устройство.
+          Прогресс хранится только в этом браузере. Скачай файл, чтобы не потерять его при очистке браузера, или открой «ссылку для переноса» на другом
+          устройстве (сохранённый код задач по ссылке не переносится — только через файл).
         </p>
       </section>
     </div>

@@ -153,18 +153,21 @@ print(sorted(a ^ b))
 
 ```exercise
 # Сколько уникальных
-Напиши функцию `count_unique(items)`, которая возвращает, сколько разных элементов в списке.
+В списке `items` лежат значения, некоторые повторяются. Запиши в переменную `unique_count`, сколько в нём разных элементов.
 --- starter
-def count_unique(items):
-    pass
+items = [1, 2, 2, 3, 3, 3]
+unique_count = 0
 --- tests
-assert count_unique([1, 2, 2, 3, 3, 3]) == 3, "count_unique([1, 2, 2, 3, 3, 3]) → 3"
-assert count_unique(["a", "b", "a"]) == 2, "count_unique(['a', 'b', 'a']) → 2"
-assert count_unique([]) == 0, "Для пустого списка ответ 0"
-assert count_unique([7]) == 1, "Один элемент — один уникальный"
+import re
+def run(v):
+    ns = {}
+    exec(re.sub(r"(?m)^items\s*=.*$", f"items = {v!r}", _code), ns)
+    return ns["unique_count"]
+for v, exp in [([1, 2, 2, 3, 3, 3], 3), (["a", "b", "a"], 2), ([], 0), ([7], 1), ([4, 4, 4, 4], 1)]:
+    assert run(v) == exp, f"Для {v} разных элементов {exp}, а в unique_count {run(v)}"
 --- solution
-def count_unique(items):
-    return len(set(items))
+items = [1, 2, 2, 3, 3, 3]
+unique_count = len(set(items))
 --- hint
 Преврати список в множество и посчитай его длину через `len()`.
 ```
@@ -185,64 +188,81 @@ print(sorted(seen))
 
 ```exercise
 # Без дублей по порядку
-Напиши функцию `dedupe(items)`, которая возвращает новый список без повторов, **сохраняя порядок** первого появления. Например, `dedupe([3, 1, 3, 2, 1])` даёт `[3, 1, 2]`. Просто `list(set(...))` не подойдёт: порядок потеряется.
+В списке `items` есть повторы. Собери в списке `result` те же элементы без повторов, **сохраняя порядок** первого появления. Например, из `[3, 1, 3, 2, 1]` получится `[3, 1, 2]`. Просто `list(set(...))` не подойдёт: порядок потеряется. Сам `items` менять нельзя.
 --- starter
-def dedupe(items):
-    return list(set(items))
+items = [3, 1, 3, 2, 1]
+result = list(set(items))
 --- tests
-assert dedupe([3, 1, 3, 2, 1]) == [3, 1, 2], "dedupe([3, 1, 3, 2, 1]) → [3, 1, 2]"
-assert dedupe(["b", "a", "b", "c", "a"]) == ["b", "a", "c"], "Порядок первого появления сохраняется"
-assert dedupe([]) == [], "Пустой список остаётся пустым"
-assert dedupe([5, 5, 5]) == [5], "Из одинаковых остаётся один"
-src = [2, 2, 1]
-dedupe(src)
-assert src == [2, 2, 1], "Исходный список менять нельзя"
+import re
+def run(v):
+    ns = {}
+    exec(re.sub(r"(?m)^items\s*=.*$", f"items = {v!r}", _code), ns)
+    return ns["result"], ns["items"]
+for v, exp in [([3, 1, 3, 2, 1], [3, 1, 2]), (["b", "a", "b", "c", "a"], ["b", "a", "c"]), ([], []), ([5, 5, 5], [5]), ([9, 8, 7, 8, 9, 6], [9, 8, 7, 6])]:
+    r, src = run(list(v))
+    assert r == exp, f"Для {v} должно получиться {exp}, а получилось {r}"
+    assert src == v, "Исходный список items менять нельзя"
 --- solution
-def dedupe(items):
-    seen = set()
-    result = []
-    for x in items:
-        if x not in seen:
-            seen.add(x)
-            result.append(x)
-    return result
+items = [3, 1, 3, 2, 1]
+seen = set()
+result = []
+for x in items:
+    if x not in seen:
+        seen.add(x)
+        result.append(x)
 --- hint
 Заведи пустое множество `seen` и пустой список `result`. Идя по элементам, добавляй в `result` только те, которых ещё нет в `seen`.
 ```
 
 ```exercise
 # Общие интересы
-Напиши функцию `common_interests(a, b)`, которая принимает два списка увлечений и возвращает **отсортированный список** тех, что есть у обоих. Повторы в исходных списках не должны попадать в результат дважды.
+Списки `a` и `b` — увлечения двух людей. Запиши в `common` **отсортированный список** тех увлечений, что есть у обоих. Повторы в исходных списках не должны попадать в результат дважды.
 --- starter
-def common_interests(a, b):
-    return []
+a = ["шахматы", "футбол", "кино"]
+b = ["кино", "шахматы"]
+common = []
 --- tests
-assert common_interests(["шахматы", "футбол", "кино"], ["кино", "шахматы"]) == ["кино", "шахматы"], "Общие: кино и шахматы по алфавиту"
-assert common_interests(["a", "a", "b"], ["a", "a"]) == ["a"], "Повторы не удваиваются"
-assert common_interests(["a"], ["b"]) == [], "Нет общих — пустой список"
-assert common_interests([], ["a"]) == [], "Пустой список — нет общих"
-assert isinstance(common_interests(["x"], ["x"]), list), "Результат — список, а не множество"
+import re
+def run(x, y):
+    code = re.sub(r"(?m)^a\s*=.*$", f"a = {x!r}", _code)
+    code = re.sub(r"(?m)^b\s*=.*$", f"b = {y!r}", code)
+    ns = {}
+    exec(code, ns)
+    return ns["common"]
+for x, y, exp in [(["шахматы", "футбол", "кино"], ["кино", "шахматы"], ["кино", "шахматы"]), (["a", "a", "b"], ["a", "a"], ["a"]), (["a"], ["b"], []), ([], ["a"], []), (["x", "z", "y"], ["z", "y", "q"], ["y", "z"])]:
+    r = run(x, y)
+    assert isinstance(r, list), "common должен быть списком, а не множеством"
+    assert r == exp, f"Для a = {x} и b = {y} общие увлечения {exp}, а в common {r}"
 --- solution
-def common_interests(a, b):
-    return sorted(set(a) & set(b))
+a = ["шахматы", "футбол", "кино"]
+b = ["кино", "шахматы"]
+common = sorted(set(a) & set(b))
 --- hint
 Пересечение множеств — оператор `&`. Результат оберни в `sorted()`: он сразу возвращает список.
 ```
 
 ```exercise
 # Новые гости
-Напиши функцию `new_guests(old, today)`: она принимает список имён тех, кто приходил раньше, и список сегодняшних гостей. Верни отсортированный список тех, кто пришёл **впервые** (есть в `today`, но нет в `old`), без повторов.
+В списке `old` — имена тех, кто приходил раньше, в списке `today` — сегодняшние гости. Запиши в `new` отсортированный список тех, кто пришёл **впервые** (есть в `today`, но нет в `old`), без повторов.
 --- starter
-def new_guests(old, today):
-    pass
+old = ["Анна", "Боря"]
+today = ["Боря", "Вика", "Гена"]
+new = []
 --- tests
-assert new_guests(["Анна", "Боря"], ["Боря", "Вика", "Гена"]) == ["Вика", "Гена"], "Новые: Вика и Гена"
-assert new_guests(["Анна"], ["Анна"]) == [], "Никого нового"
-assert new_guests([], ["Яна", "Яна", "Аня"]) == ["Аня", "Яна"], "Все новые, без повторов, по алфавиту"
-assert new_guests(["Анна"], []) == [], "Сегодня никого не было"
+import re
+def run(o, t):
+    code = re.sub(r"(?m)^old\s*=.*$", f"old = {o!r}", _code)
+    code = re.sub(r"(?m)^today\s*=.*$", f"today = {t!r}", code)
+    ns = {}
+    exec(code, ns)
+    return ns["new"]
+for o, t, exp in [(["Анна", "Боря"], ["Боря", "Вика", "Гена"], ["Вика", "Гена"]), (["Анна"], ["Анна"], []), ([], ["Яна", "Яна", "Аня"], ["Аня", "Яна"]), (["Анна"], [], []), (["Лев"], ["Мира", "Лев", "Кай", "Мира"], ["Кай", "Мира"])]:
+    r = run(o, t)
+    assert r == exp, f"Для old = {o} и today = {t} новые гости {exp}, а в new {r}"
 --- solution
-def new_guests(old, today):
-    return sorted(set(today) - set(old))
+old = ["Анна", "Боря"]
+today = ["Боря", "Вика", "Гена"]
+new = sorted(set(today) - set(old))
 --- hint
 Разность множеств `set(today) - set(old)` оставляет тех, кого нет в `old`.
 ```

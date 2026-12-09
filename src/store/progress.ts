@@ -192,3 +192,30 @@ export function importProgress(json: string): string | null {
   useProgress.setState({ ...initial, ...next } as Partial<ProgressState>)
   return null
 }
+
+// ── Transfer by link: progress (without saved editor code) gzipped into the URL ──
+const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+
+async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream) {
+  return new Uint8Array(await new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(stream)).arrayBuffer())
+}
+
+export async function progressLink(): Promise<string> {
+  const full = JSON.parse(exportProgress())
+  delete full.data.code
+  const packed = await pipe(new TextEncoder().encode(JSON.stringify(full)), new CompressionStream('gzip'))
+  return `${location.origin}${location.pathname}#/import/${b64url(packed)}`
+}
+
+export async function importFromLink(data: string): Promise<string | null> {
+  try {
+    const json = new TextDecoder().decode(await pipe(fromB64url(data), new DecompressionStream('gzip')))
+    const code = useProgress.getState().code // keep this device's saved code
+    const err = importProgress(json)
+    if (!err) useProgress.setState({ code })
+    return err
+  } catch {
+    return 'Ссылка повреждена или обрезана — скопируй её целиком.'
+  }
+}

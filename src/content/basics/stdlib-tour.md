@@ -91,7 +91,9 @@ import string
 
 random.seed(1)
 alphabet = string.ascii_letters + string.digits
-password = "".join(random.choice(alphabet) for _ in range(10))
+password = ""
+for _ in range(10):
+    password += random.choice(alphabet)
 print(password)
 print(len(password))
 ```
@@ -116,7 +118,9 @@ print("Разброс:", round(statistics.stdev(marks), 2))
 import time
 
 start = time.time()
-total = sum(i * i for i in range(1_000_000))
+total = 0
+for i in range(1_000_000):
+    total += i * i
 elapsed = time.time() - start
 
 print("Сумма:", total)
@@ -302,7 +306,10 @@ for size in [1, 8, 20]:
     assert len(p) == size, "Длина пароля равна " + str(size)
     assert set(p) <= allowed, "Только буквы и цифры"
 assert make_password(12) != make_password(12), "Два пароля подряд различаются"
-assert len(set("".join(make_password(30) for _ in range(20)))) > 30, "Символы выбираются случайно, а не повторяются"
+chars = ""
+for _ in range(20):
+    chars += make_password(30)
+assert len(set(chars)) > 30, "Символы выбираются случайно, а не повторяются"
 try:
     make_password(0)
     raised = False
@@ -318,7 +325,10 @@ def make_password(length):
     if length < 1:
         raise ValueError("Длина должна быть положительной")
     alphabet = string.ascii_letters + string.digits
-    return "".join(random.choice(alphabet) for _ in range(length))
+    password = ""
+    for _ in range(length):
+        password += random.choice(alphabet)
+    return password
 --- hint
-Алфавит — `string.ascii_letters + string.digits`. Символы набери через `random.choice` в цикле и склей `"".join(...)`. Проверку длины сделай в самом начале.
+Алфавит — `string.ascii_letters + string.digits`. Символы набери через `random.choice` в цикле, прибавляя каждый к строке `password`. Проверку длины сделай в самом начале.
 ```

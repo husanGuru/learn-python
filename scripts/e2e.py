@@ -234,6 +234,23 @@ with sync_playwright() as p:
         expect(page.locator("[data-testid=search-hit]").first).to_be_visible(timeout=15000)
     step("поиск по курсу находит уроки", search_works)
 
+    def transfer_link():
+        page.goto(URL + "#/me")
+        xp_before = page.evaluate("JSON.parse(localStorage.getItem('learn-python-progress')).state.xp")
+        page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        page.locator("[data-testid=copy-link]").click()
+        page.wait_for_timeout(500)
+        link = page.evaluate("navigator.clipboard.readText()")
+        assert "#/import/" in link, link
+        page.evaluate("() => { const k='learn-python-progress'; const v=JSON.parse(localStorage.getItem(k)); v.state.xp=0; localStorage.setItem(k, JSON.stringify(v)) }")
+        page.goto(link.replace(link.split("#")[0], URL))
+        page.reload()
+        page.locator("[data-testid=import-link]").click()
+        page.wait_for_url("**/#/me")
+        xp_after = page.evaluate("JSON.parse(localStorage.getItem('learn-python-progress')).state.xp")
+        assert xp_after == xp_before, f"XP после переноса {xp_after}, ожидалось {xp_before}"
+    step("перенос прогресса по ссылке", transfer_link)
+
     def profile():
         page.goto(URL + "#/me")
         expect(page.locator(".ach.got").first).to_be_visible()
