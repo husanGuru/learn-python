@@ -28,6 +28,12 @@ export function TrackPage() {
             {done} из {lessons.length} уроков
           </span>
         </div>
+        <div className="hero-actions">
+        {next && (
+          <Link className="btn btn-primary" to={`/t/${track.id}/${next.slug}`}>
+            {done ? 'Продолжить' : 'Начать'}: {next.title}
+          </Link>
+        )}
         <Link className="btn btn-ghost" to={`/t/${track.id}/exam`} data-testid="exam-link">
           Экзамен{best !== undefined ? ` · ${best}%` : ''}
         </Link>
@@ -36,11 +42,7 @@ export function TrackPage() {
             Шпаргалка по треку
           </Link>
         )}
-        {next && (
-          <Link className="btn btn-primary" to={`/t/${track.id}/${next.slug}`}>
-            {done ? 'Продолжить' : 'Начать'}: {next.title}
-          </Link>
-        )}
+        </div>
       </header>
 
       <div className="modules">

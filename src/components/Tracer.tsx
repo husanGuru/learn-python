@@ -61,7 +61,7 @@ export function Tracer({ code, inputs, onClose }: { code: string; inputs: string
         <input type="range" min={0} max={n - 1} value={i} onChange={(e) => setI(Number(e.target.value))} aria-label="Шаг" />
         <span className="muted small">шаг {i + 1} из {n}</span>
         <span className="spacer" />
-        <button className="btn btn-icon" onClick={onClose} aria-label="Закрыть">✕</button>
+        <button className="btn btn-icon tracer-close" onClick={onClose} aria-label="Закрыть">✕</button>
       </div>
       <div className="tracer-grid">
         <ol className="tracer-code">

@@ -16,6 +16,7 @@ export function Order({ block, solvedKey }: { block: OrderBlock; solvedKey: stri
   const [busy, setBusy] = useState(false)
   const expected = useRef<string | null>(null)
   const drag = useRef<number | null>(null)
+  const [picked, setPicked] = useState<number | null>(null)
   const done = solved || verdict?.ok
 
   const shown = done && !verdict?.ok ? block.lines.map((_, i) => i) : order
@@ -69,7 +70,15 @@ export function Order({ block, solvedKey }: { block: OrderBlock; solvedKey: stri
         {shown.map((li, pos) => (
           <li
             key={li}
-            className={`order-line ${done ? 'ok' : ''}`}
+            className={`order-line ${done ? 'ok' : ''} ${picked === pos ? 'picked' : ''}`}
+            onClick={(e) => {
+              if (done || (e.target as HTMLElement).closest('button')) return
+              if (picked === null) setPicked(pos)
+              else {
+                move(picked, pos)
+                setPicked(null)
+              }
+            }}
             draggable={!done}
             onDragStart={() => (drag.current = pos)}
             onDragOver={(e) => e.preventDefault()}
@@ -99,6 +108,7 @@ export function Order({ block, solvedKey }: { block: OrderBlock; solvedKey: stri
             <IconCheck /> {busy ? 'Проверяю…' : 'Проверить'}
           </button>
           <span className="kbd-hint">Перетаскивай строки или жми ↑ ↓</span>
+          <span className="touch-hint muted small">{picked === null ? 'Тапни строку, потом место, куда её поставить' : 'Теперь тапни, куда поставить строку'}</span>
           <span className="spacer" />
           {order !== initial && (
             <button className="btn btn-icon" title="Перемешать заново" onClick={() => (setOrder(initial), setVerdict(null))}>

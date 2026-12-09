@@ -34,7 +34,7 @@ export const projects: Project[] = Object.entries(readmes)
       level: String(meta.level ?? ''),
       hours: String(meta.hours ?? ''),
       description: String(meta.description ?? ''),
-      body,
+      body: body.replace(/^\s*# .+\n/, ''),
     }
   })
   .sort((a, b) => a.slug.localeCompare(b.slug))

@@ -35,10 +35,10 @@ export function Home() {
           </Link>
         )}
         <nav className="quick-links">
-          <Link to="/review">🔁 Повторение</Link>
+          <Link to="/review" className="ql-dup">🔁 Повторение</Link>
           <Link to="/projects">🧰 Проекты</Link>
-          <Link to="/playground">🧪 Песочница</Link>
-          <Link to="/search">🔎 Поиск</Link>
+          <Link to="/playground" className="ql-dup">🧪 Песочница</Link>
+          <Link to="/search" className="ql-dup">🔎 Поиск</Link>
         </nav>
       </section>
 
