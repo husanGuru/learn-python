@@ -47,6 +47,13 @@ with Door():
     print("Мы внутри")
 ```
 
+```flow
+with | вызывает `__enter__`, его результат уходит в `as`
+Тело блока | выполняется как обычный код
+__exit__ | вызывается всегда: после успеха или ошибки (получает тип, значение и traceback)
+Дальше | `True` из `__exit__` гасит ошибку, иначе она летит дальше
+```
+
 ## Что получает `__exit__`
 
 Три аргумента описывают ошибку: её тип, сам объект исключения и traceback. Если блок завершился спокойно, все три равны `None`.
@@ -77,6 +84,23 @@ except ZeroDivisionError:
 Если `__exit__` вернёт `True`, исключение будет **проглочено** и программа пойдёт дальше как ни в чём не бывало. Делай так только осознанно: по умолчанию (`None` или `False`) ошибка летит дальше — и это обычно то, что нужно.
 ```
 
+```predict
+class Quiet:
+    def __enter__(self):
+        print("вход")
+
+    def __exit__(self, exc_type, exc_value, tb):
+        print("выход")
+        return True
+
+with Quiet():
+    print(1 / 0)
+    print("после")
+print("дальше")
+--- explain
+Ошибка в блоке прерывает его: строка «после» не выполнится. Но `__exit__` вернул `True`, и исключение подавлено, поэтому программа идёт дальше.
+```
+
 ## contextlib.contextmanager
 
 Писать целый класс ради пары действий не всегда хочется. Декоратор `contextmanager` превращает генератор в контекстный менеджер: всё до `yield` — это вход, всё после — выход.
@@ -97,6 +121,24 @@ with section("отчёт") as name:
 ```
 
 Значение после `yield` попадает в `as`. А `try / finally` обязателен: если в блоке `with` случится ошибка, она «всплывёт» прямо в месте `yield`, и без `finally` код выхода не выполнится.
+
+```predict
+from contextlib import contextmanager
+
+@contextmanager
+def tag():
+    print("open")
+    yield
+    print("close")
+
+try:
+    with tag():
+        raise ValueError
+except ValueError:
+    print("поймали")
+--- explain
+Ошибка всплывает в точке `yield`. Раз `finally` нет, строка `print("close")` не выполнится. Поэтому в таких менеджерах нужен `try / finally`.
+```
 
 ## contextlib.suppress
 
@@ -314,4 +356,22 @@ class Transaction:
         return False
 --- hint
 Копия: `dict(self.accounts)`. Для отката не присваивай новый словарь, а измени старый: `clear()` и `update()`.
+```
+
+```order
+# Менеджер на генераторе
+Собери контекстный менеджер `job` и блок `with`, чтобы выход выполнялся даже при ошибке.
+--- lines
+from contextlib import contextmanager
+@contextmanager
+def job(name):
+    print("старт", name)
+    try:
+        yield
+    finally:
+        print("стоп", name)
+with job("A"):
+    print("работаем")
+--- explain
+Сначала импорт и декоратор, затем тело генератора: вход, `try`, `yield`, `finally` с выходом. Использование через `with` идёт после определения.
 ```

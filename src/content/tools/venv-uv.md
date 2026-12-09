@@ -79,6 +79,14 @@ for name, spec in parse_requirements(text).items():
     print(f"{name:10} {spec or '(любая версия)'}")
 ```
 
+```predict
+line = "pytest==8.3.2  # только для тестов"
+print(repr(line.split("#")[0].strip()))
+print("rich>=13".partition("=="))
+--- explain
+`split("#")[0]` оставляет часть до комментария вместе с пробелами, а `strip()` убирает их: `'pytest==8.3.2'`. Если разделителя в строке нет, `partition` возвращает исходную строку и две пустые: `('rich>=13', '', '')`. Поэтому в разборе проверяют, что оператор вообще есть в строке.
+```
+
 ## Версии и ограничения
 
 Строка `requests>=2.31,<3` читается так: «версия не ниже 2.31, но строго ниже 3». Мажорная версия обычно ломает совместимость, поэтому верхняя граница разумна. Проверим версию сами, сравнивая кортежи:
@@ -108,6 +116,14 @@ for v in ["2.30.0", "2.31.0", "2.32.3", "3.0.0"]:
     print(v, satisfies(v, ">=2.31,<3"))
 ```
 
+```predict
+print((2, 32, 3) < (3,))
+print((3, 0, 0) < (3,))
+print((3,) == (3, 0, 0))
+--- explain
+Кортежи сравниваются поэлементно, и при равных общих элементах короче значит меньше. `(2, 32, 3) < (3,)`: `2 < 3`, значит `True`. А `(3, 0, 0)` длиннее `(3,)`, поэтому НЕ меньше: `False`. И равными они не считаются, так что `False`. Поэтому версии перед сравнением дополняют нулями до одной длины.
+```
+
 На практике этим занимается библиотека `packaging`, а `pip` и `uv` ещё и подбирают версии, которые подходят всем зависимостям сразу.
 
 ## uv: быстрый современный инструмент
@@ -129,6 +145,16 @@ uv remove requests
 uv python install 3.13  # скачать нужный Python
 uv venv                 # просто создать .venv
 uv pip install rich     # pip-совместимый интерфейс
+```
+
+Типичный путь проекта на uv от пустой папки до воспроизводимого окружения у коллеги:
+
+```flow
+uv init | создаёт `pyproject.toml` и `main.py`
+uv add | ставит пакет, создаёт `.venv`, записывает версии в `pyproject.toml` и `uv.lock`
+uv run | запускает код в окружении проекта без активации
+git commit | в репозиторий идут `pyproject.toml` и `uv.lock`, но не `.venv`
+uv sync | у коллеги или на сервере собирается такое же окружение
 ```
 
 Зависимости и метаданные живут в `pyproject.toml`:
@@ -221,6 +247,64 @@ def parse_dependency(line):
     return name, spec.replace(" ", "")
 --- hint
 Имя — это начало строки из букв, цифр, `_`, `-` и `.`. Всё, что после него, и есть ограничение; пробелы из него удали через `replace(" ", "")`. Удобно взять `re.match` с двумя группами.
+```
+
+```exercise bug
+# Условия версии: операторы и «и»
+Функция `check(version, constraint)` проверяет версию против ограничения вроде `">=2.31,<3"`: должны выполниться **все** условия через запятую. Сейчас часть проверок даёт неверный результат, а на `>=` функция вообще падает. Найди две ошибки.
+--- starter
+def to_tuple(v):
+    return tuple(int(p) for p in v.split("."))
+
+OPS = {
+    ">=": lambda a, b: a >= b,
+    "<=": lambda a, b: a <= b,
+    "==": lambda a, b: a == b,
+    ">": lambda a, b: a > b,
+    "<": lambda a, b: a < b,
+}
+
+def check(version, constraint):
+    v = to_tuple(version)
+    for part in constraint.split(","):
+        part = part.strip()
+        for op in (">", "<", ">=", "<=", "=="):
+            if part.startswith(op):
+                return OPS[op](v, to_tuple(part[len(op):]))
+    return True
+--- tests
+assert check("2.32.3", ">=2.31,<3") is True, "2.32.3 подходит под диапазон"
+assert check("3.0.0", ">=2.31,<3") is False, "3.0.0 нарушает верхнюю границу <3"
+assert check("2.30.0", ">=2.31,<3") is False, "2.30.0 нарушает нижнюю границу"
+assert check("2.31", ">=2.31") is True, ">= включает границу"
+assert check("2.0", "<=2.0") is True, "<= включает границу"
+assert check("2.0", "<2.0") is False, "< не включает границу"
+assert check("1.2.3", "==1.2.3") is True, "Точное совпадение"
+assert check("1.0", "") is True, "Пустое ограничение подходит любой версии"
+--- solution
+def to_tuple(v):
+    return tuple(int(p) for p in v.split("."))
+
+OPS = {
+    ">=": lambda a, b: a >= b,
+    "<=": lambda a, b: a <= b,
+    "==": lambda a, b: a == b,
+    ">": lambda a, b: a > b,
+    "<": lambda a, b: a < b,
+}
+
+def check(version, constraint):
+    v = to_tuple(version)
+    for part in constraint.split(","):
+        part = part.strip()
+        for op in (">=", "<=", "==", ">", "<"):
+            if part.startswith(op):
+                if not OPS[op](v, to_tuple(part[len(op):])):
+                    return False
+                break
+    return True
+--- hint
+Двухсимвольные операторы нужно проверять раньше однозначных: иначе `>=` примется за `>`. И `return` внутри цикла завершает проверку после первого же условия, а нужны все.
 ```
 
 ```exercise

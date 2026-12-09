@@ -51,6 +51,14 @@ def test_spaces_become_dashes():
 
 Запуск из терминала — просто `pytest`. Для упавшего теста он покажет, чему были равны обе стороны сравнения, поэтому обычного `assert` достаточно.
 
+```flow
+Поиск | pytest находит файлы `test_*.py` и функции `test_*`
+Подготовка | создаёт фикстуры, которые запросил тест
+Запуск | вызывает тест, `assert` проверяет условие
+Итог | `.` пройден, `F` упал, `E` ошибка. Остальные тесты идут дальше
+Отчёт | сводка со сравнением значений для упавших тестов
+```
+
 В браузере команды pytest нет, но его суть легко повторить: найти функции `test_*`, вызвать каждую и посчитать, кто упал.
 
 ```python
@@ -122,6 +130,27 @@ def test_starts_with_tea(cart):
 
 Каждый тест получает **свежую** корзину, поэтому тесты не влияют друг на друга. Если после теста нужно прибраться, вместо `return` пишут `yield`: всё после него выполнится по окончании теста.
 
+```predict
+cart = []
+
+def test_one():
+    cart.append("a")
+    assert len(cart) == 1
+
+def test_two():
+    cart.append("b")
+    assert len(cart) == 1
+
+for test in (test_one, test_two):
+    try:
+        test()
+        print("OK")
+    except AssertionError:
+        print("FAIL")
+--- explain
+Список `cart` общий, поэтому второй тест застал в нём уже два элемента. Именно такую зависимость тестов друг от друга убирают фикстуры: каждому тесту выдаётся свежий объект.
+```
+
 ## parametrize: один тест, много данных
 
 Вместо пяти почти одинаковых функций — одна функция и таблица случаев:
@@ -192,6 +221,13 @@ else:
 
 ```warn
 Числа с плавающей точкой не сравнивают через `==`: `0.1 + 0.2 == 0.3` даёт `False`. В pytest пиши `assert x == pytest.approx(0.3)`, без него — `math.isclose(x, 0.3)`.
+```
+
+```predict
+print(0.1 + 0.2 == 0.3)
+print(abs(0.1 + 0.2 - 0.3) < 1e-9)
+--- explain
+Дроби хранятся приближённо: `0.1 + 0.2` равно `0.30000000000000004`, поэтому точное сравнение даёт `False`. Сравнение с допуском (как делают `approx` и `isclose`) даёт `True`.
 ```
 
 ```quiz
@@ -369,4 +405,40 @@ def check_delivery(func):
         raise AssertionError("ожидали ValueError")
 --- hint
 Проверь границы: 1000, 999 и 0. Для отрицательной суммы используй `try / except ValueError / else: raise AssertionError`.
+```
+
+```exercise bug
+# Найди баг: медиана
+`median(nums)` возвращает медиану списка чисел: для нечётной длины среднее по порядку значение, для чётной — среднее двух средних. Пустой список — `ValueError`. Входной список менять нельзя. Сейчас функция ошибается и на неотсортированных данных, и на чётной длине.
+--- starter
+def median(nums):
+    mid = len(nums) // 2
+    if len(nums) % 2 == 1:
+        return nums[mid]
+    return (nums[mid] + nums[mid + 1]) / 2
+--- tests
+assert median([1, 3, 2]) == 2, "median([1, 3, 2]) → 2: сначала нужна сортировка"
+assert median([1, 2, 3, 4]) == 2.5, "median([1, 2, 3, 4]) → 2.5"
+assert median([5]) == 5, "Один элемент"
+assert median([4, 1]) == 2.5, "Два элемента в неверном порядке"
+src = [9, 1, 5]
+median(src)
+assert src == [9, 1, 5], "Исходный список не изменился"
+try:
+    median([])
+    raised = False
+except ValueError:
+    raised = True
+assert raised, "Пустой список → ValueError"
+--- solution
+def median(nums):
+    if not nums:
+        raise ValueError("пустой список")
+    ordered = sorted(nums)
+    mid = len(ordered) // 2
+    if len(ordered) % 2 == 1:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2
+--- hint
+Используй `sorted` (он не меняет оригинал). Для чётной длины нужны элементы с индексами `mid - 1` и `mid`. Пустой список проверь первым.
 ```

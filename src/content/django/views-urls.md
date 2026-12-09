@@ -30,6 +30,15 @@ urlpatterns = [
 
 `path("hello/", ...)` связывает адрес с функцией, а `name` — это внутреннее имя маршрута, по которому его можно найти, не помня сам адрес.
 
+```flow
+Браузер | отправляет `GET /shop/7/`
+config/urls.py | видит префикс `shop/` и передаёт остаток `7/` через `include`
+shop/urls.py | сопоставляет `<int:pk>/` и выбирает `book_detail`
+views.py | `book_detail(request, pk=7)` ищет книгу, при неудаче даёт 404
+Шаблон | `render` превращает контекст в HTML
+Ответ | `HttpResponse` со статусом `200` уходит браузеру
+```
+
 ## Как работает диспетчер: модель на Python
 
 Суть маршрутизатора проста: перебрать шаблоны по порядку и вызвать функцию первого подошедшего. Соберём такой на `re`. Конвертер `<int:pk>` превращается в группу регулярки:
@@ -85,6 +94,19 @@ print(dispatch({"path": "/nothing/"}))
 ```
 
 Настоящий Django делает то же самое, только умнее: `<int:pk>` сам превращает значение в `int`, а при неудаче отдаёт страницу 404.
+
+```predict
+import re
+routes = [(r"books/\w+/", "detail"), (r"books/new/", "create")]
+def pick(path):
+    for pattern, name in routes:
+        if re.fullmatch(pattern, path):
+            return name
+    return "404"
+print(pick("books/new/"), pick("books/7/"), pick("books/"))
+--- explain
+Маршруты проверяются по порядку, побеждает первый подошедший. `\w+` совпадает и со словом `new`, поэтому `books/new/` уйдёт в `detail`, а `create` недостижим. Конкретные маршруты ставят выше общих. Путь `books/` не подходит ни под один шаблон — `404`.
+```
 
 ## Представление как функция request → response
 
@@ -334,6 +356,49 @@ def subscribe(request):
     return {"status": 201, "body": f"Подписан: {email}"}
 --- hint
 Ранние return: сначала проверь метод, потом достань email через `.get("email", "")`, затем проверь `"@" not in email`.
+```
+
+```exercise bug
+# Баг: неверные статус-коды
+Два представления работают с списком книг. `create_book` должен вернуть `201`, если книга создана, и `400`, если название пустое. `get_book` должен вернуть `200` с названием или `404`, если такой книги нет (индекс вне списка, в том числе отрицательный). Сейчас представления всегда отвечают `200`. Исправь коды и добавь недостающую проверку.
+--- starter
+def create_book(books, title):
+    title = title.strip()
+    if not title:
+        return {"status": 200, "body": "Нужен title"}
+    books.append(title)
+    return {"status": 200, "body": title}
+
+def get_book(books, index):
+    if index >= len(books):
+        return {"status": 200, "body": "Не найдено"}
+    return {"status": 200, "body": books[index]}
+--- tests
+books = []
+r = create_book(books, "  Дюна ")
+assert r["status"] == 201 and r["body"] == "Дюна", "Создание: 201 и очищенное название"
+assert books == ["Дюна"], "Книга добавлена в список"
+r = create_book(books, "   ")
+assert r["status"] == 400, "Пустое название: 400"
+assert books == ["Дюна"], "При ошибке список не меняется"
+assert get_book(books, 0) == {"status": 200, "body": "Дюна"}, "Существующая книга: 200"
+assert get_book(books, 1)["status"] == 404, "Индекс за границей: 404"
+assert get_book(books, -1)["status"] == 404, "Отрицательный индекс: тоже 404, а не последняя книга"
+assert get_book([], 0)["status"] == 404, "Пустой список: 404"
+--- solution
+def create_book(books, title):
+    title = title.strip()
+    if not title:
+        return {"status": 400, "body": "Нужен title"}
+    books.append(title)
+    return {"status": 201, "body": title}
+
+def get_book(books, index):
+    if index < 0 or index >= len(books):
+        return {"status": 404, "body": "Не найдено"}
+    return {"status": 200, "body": books[index]}
+--- hint
+Успешное создание — `201 Created`, ошибка клиента — `400`, отсутствие объекта — `404`. Отрицательный индекс в Python валиден, но как адрес ресурса бессмыслен.
 ```
 
 ```exercise

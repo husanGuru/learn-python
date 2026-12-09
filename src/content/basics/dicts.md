@@ -134,6 +134,24 @@ print(users["boris"])
 Ключи в словаре уникальны. Если записать `{"a": 1, "a": 2}`, останется только последнее значение. Именно поэтому словарь так удобен для подсчётов и «справочников».
 ```
 
+```predict
+a = {"x": 1}
+b = a
+b["x"] = 2
+b["y"] = 3
+print(a, len(a))
+--- explain
+`b = a` не копирует словарь, а даёт второе имя тому же объекту. Всё, что делаем через `b`, видно и через `a`: значение заменилось, ключ `"y"` добавился, пар теперь две.
+```
+
+```predict
+d = {"a": 1, "b": 2, "a": 3}
+print(d, len(d))
+print(1 in d, "a" in d)
+--- explain
+Ключи уникальны: повторный `"a"` перезаписал значение, остались две пары. Порядок — по первому появлению ключа. Оператор `in` смотрит ключи, а `1` — это значение, поэтому `False`.
+```
+
 ```quiz
 ? Что выведет `d = {"a": 1, "b": 2}`, `print(d.get("c", 0))`?
 - `None`
@@ -183,6 +201,51 @@ prices["сахар"] = 3000
 del prices["кофе"]
 --- hint
 `prices["чай"] += 1000`, `prices["сахар"] = 3000`, `del prices["кофе"]`.
+```
+
+```exercise bug
+# Приход товара
+Список `deliveries` — поставки в виде пар `(товар, количество)`. Программа должна прибавить количество к остатку на складе `stock` (новый товар просто появляется) и записать в `total` общее число штук на складе. Сейчас склад считается неправильно. Найди и исправь две ошибки.
+--- starter
+stock = {"яблоки": 10, "груши": 4}
+deliveries = [("яблоки", 3), ("бананы", 5), ("груши", 2), ("бананы", 1)]
+for item, qty in deliveries:
+    if item in stock.values():
+        stock[item] += qty
+    else:
+        stock[item] = qty
+total = sum(stock)
+--- tests
+import re
+def run(s, d):
+    code = re.sub(r"(?m)^stock\s*=.*$", f"stock = {s!r}", _code)
+    code = re.sub(r"(?m)^deliveries\s*=.*$", f"deliveries = {d!r}", code)
+    ns = {}
+    exec(code, ns)
+    return ns["stock"], ns["total"]
+cases = [
+    ({"яблоки": 10, "груши": 4}, [("яблоки", 3), ("бананы", 5), ("груши", 2), ("бананы", 1)]),
+    ({"чай": 1}, []),
+    ({}, [("а", 2), ("б", 3), ("а", 4)]),
+]
+for s, d in cases:
+    exp = dict(s)
+    for k, q in d:
+        exp[k] = exp.get(k, 0) + q
+    got, total = run(dict(s), list(d))
+    assert got == exp, f"Для {s} и {d} на складе должно быть {exp}, а получилось {got}"
+    assert total == sum(exp.values()), f"total должен быть {sum(exp.values())}, а получилось {total}"
+--- solution
+stock = {"яблоки": 10, "груши": 4}
+deliveries = [("яблоки", 3), ("бананы", 5), ("груши", 2), ("бананы", 1)]
+for item, qty in deliveries:
+    if item in stock:
+        stock[item] += qty
+    else:
+        stock[item] = qty
+total = sum(stock.values())
+--- hint
+`in` у словаря проверяет ключи, а не значения. И `sum(stock)` складывает ключи (строки), а нужно сложить значения.
 ```
 
 ```exercise

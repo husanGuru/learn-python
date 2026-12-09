@@ -127,10 +127,21 @@ print("loss =", loss.data)
 print("dloss/dw =", w.grad)
 ```
 
-Получилось те же `-16`, что и у PyTorch. Градиенты считает не магия, а цепное правило, которое применяется к записанному графу. Обрати внимание на `+=` в `_backward`: если значение используется в нескольких местах, градиенты складываются.
+Получилось то же `-16`, что и у PyTorch. Градиенты считает не магия, а цепное правило, которое применяется к записанному графу. Обрати внимание на `+=` в `_backward`: если значение используется в нескольких местах, градиенты складываются.
 
 ```info
 Градиенты в PyTorch **накапливаются**: повторный `backward()` прибавляет новые значения к старым. Поэтому в цикле обучения перед каждым шагом градиенты обнуляют.
+```
+
+```predict
+w = 1.0
+grad = 0.0
+for _ in range(3):
+    grad += 2 * w      # backward() прибавляет к .grad
+    w -= 0.1 * grad    # zero_grad() забыли
+print(round(w, 3), grad)
+--- explain
+Без обнуления градиент копится: `2.0`, затем `2.0 + 1.6 = 3.6`, затем `3.6 + 0.88 = 4.48`. Шаги получаются слишком большими, и `w` проскакивает ноль, уходя в `-0.008`. Поэтому `zero_grad()` нужно вызывать на каждой итерации.
 ```
 
 ## nn.Module: модель как класс
@@ -154,6 +165,16 @@ class Net(nn.Module):
 model = Net()
 print(model)
 print(sum(p.numel() for p in model.parameters()))   # число весов: 2*8+8 + 8*1+1 = 33
+```
+
+```predict
+sizes = [2, 8, 1]
+total = 0
+for n_in, n_out in zip(sizes, sizes[1:]):
+    total += n_in * n_out + n_out
+print(total)
+--- explain
+У слоя `nn.Linear(n_in, n_out)` матрица весов `n_in * n_out` и ещё `n_out` смещений. Для `2 → 8` это `16 + 8 = 24`, для `8 → 1` это `8 + 1 = 9`, всего `33`, как в примере выше.
 ```
 
 Для простых цепочек слоёв есть сокращение:
@@ -193,6 +214,15 @@ for epoch in range(500):
 
     if epoch % 100 == 0:
         print(epoch, loss.item())
+```
+
+```flow
+Данные | батч `X` и правильные ответы `y`
+Прямой проход | `pred = model(X)`
+Потеря | `loss = loss_fn(pred, y)`
+Обнуление | `optimizer.zero_grad()` стирает градиенты прошлого шага
+Обратный проход | `loss.backward()` заполняет `.grad` у всех параметров
+Шаг | `optimizer.step()` двигает веса, и цикл идёт заново
 ```
 
 Те же пять шагов на чистом Python. Подгоним прямую `y = w*x + b`; оптимизатор `SGD` здесь устроен так же, как в PyTorch, а производные для простоты посчитаем вручную.
@@ -316,6 +346,61 @@ class SGD:
             p.grad = 0.0
 --- hint
 В обоих методах пройди циклом по `self.params`. В `step` вычти `self.lr * p.grad` из `p.data`.
+```
+
+```exercise bug
+# Забытый zero_grad
+Функция `fit(xs, ys, lr, epochs)` обучает прямую `y = w*x + b` градиентным спуском по сумме квадратов ошибок. Градиенты `dw` и `db` считаются по всем точкам за эпоху. Для данных `y = 2x + 1` она должна сходиться к `w≈2`, `b≈1`, но обучение идёт неправильно. Найди ошибку.
+--- starter
+def fit(xs, ys, lr, epochs):
+    w = b = 0.0
+    dw = db = 0.0
+    for _ in range(epochs):
+        for x, y in zip(xs, ys):
+            err = w * x + b - y
+            dw += 2 * err * x
+            db += 2 * err
+        w -= lr * dw
+        b -= lr * db
+    return w, b
+--- tests
+def reference(xs, ys, lr, epochs):
+    w = b = 0.0
+    for _ in range(epochs):
+        dw = db = 0.0
+        for x, y in zip(xs, ys):
+            err = w * x + b - y
+            dw += 2 * err * x
+            db += 2 * err
+        w -= lr * dw
+        b -= lr * db
+    return w, b
+
+for xs, ys, lr, ep in [
+    ([1, 2, 3, 4], [3, 5, 7, 9], 0.02, 3),
+    ([0, 1, 2], [4, 1, -2], 0.05, 2),
+    ([1, 2, 3], [2, 2, 2], 0.03, 4),
+]:
+    w, b = fit(xs, ys, lr, ep)
+    rw, rb = reference(xs, ys, lr, ep)
+    assert abs(w - rw) < 1e-9 and abs(b - rb) < 1e-9, f"После {ep} эпох ожидали ({round(rw, 4)}, {round(rb, 4)}), получили ({round(w, 4)}, {round(b, 4)})"
+w, b = fit([1, 2, 3, 4], [3, 5, 7, 9], 0.02, 1000)
+assert abs(w - 2) < 0.01 and abs(b - 1) < 0.05, "Для y = 2x + 1 получаем w≈2, b≈1"
+assert fit([1, 2], [3, 5], 0.1, 0) == (0.0, 0.0), "Ноль эпох — параметры нулевые"
+--- solution
+def fit(xs, ys, lr, epochs):
+    w = b = 0.0
+    for _ in range(epochs):
+        dw = db = 0.0
+        for x, y in zip(xs, ys):
+            err = w * x + b - y
+            dw += 2 * err * x
+            db += 2 * err
+        w -= lr * dw
+        b -= lr * db
+    return w, b
+--- hint
+Где в цикле обнуляются `dw` и `db`? Градиенты каждой эпохи должны считаться заново, а не копиться поверх старых.
 ```
 
 ```exercise

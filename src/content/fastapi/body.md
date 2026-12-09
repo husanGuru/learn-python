@@ -75,6 +75,8 @@ print(apply_response_model(saved, ["id", "name", "email"]))
 
 Для списков пишут `response_model=list[UserOut]`.
 
+Модель ответа можно указать и аннотацией возвращаемого значения: `def create_user(user: UserIn) -> UserOut:` работает так же, как `response_model=UserOut`.
+
 ## Статус-коды
 
 По умолчанию FastAPI отвечает `200`. Правильный код задают параметром `status_code`:
@@ -201,6 +203,19 @@ for body in [{"title": "Чай", "price": 9.5}, {"price": "много"}]:
 ```
 
 Список ошибок помогает клиентскому разработчику: он видит и какое поле, и что с ним не так.
+
+```predict
+items = {1: "чай"}
+
+def get(item_id):
+    if not isinstance(item_id, int):
+        return 422
+    return 200 if item_id in items else 404
+
+print(get(1), get(2), get("1"))
+--- explain
+Сначала проверяется форма данных: строка `"1"` не число, это `422`, даже если в словаре есть ключ `1`. Только после этого идёт поиск: существующий id даёт `200`, а отсутствующий — `404`.
+```
 
 ```tip
 Различай 422 и 404. `422` значит «твои данные не годятся по форме», `404` — «форма верна, но такого ресурса нет». А `400` оставляют для ошибок бизнес-логики, например «такой email уже занят» (часто для этого берут и `409`).
@@ -342,6 +357,40 @@ def create_item(store, body):
     return 201, item
 --- hint
 Сначала собери список плохих полей. Если он не пуст, сразу `return 422, ...`. Только потом создавай запись и меняй `store`.
+```
+
+```exercise bug
+# Баг: утечка полей в ответе
+Функция `public_user(user)` готовит словарь пользователя для ответа API. В ответ могут попасть только `id`, `name` и `email`. Сейчас она убирает лишь `password`, поэтому остальные внутренние поля (`token`, `password_hash`, `is_admin`) утекают наружу. Исправь: пропускай только разрешённые поля (белый список), а не вычёркивай запрещённые. Функция `public_users(users)` должна применять правило к каждому элементу списка.
+--- starter
+def public_user(user):
+    return {k: v for k, v in user.items() if k != "password"}
+
+def public_users(users):
+    return [public_user(u) for u in users]
+--- tests
+u = {"id": 1, "name": "Аня", "email": "a@x.ru", "password": "p", "password_hash": "h", "token": "t", "is_admin": True}
+assert public_user(u) == {"id": 1, "name": "Аня", "email": "a@x.ru"}, "Только id, name, email"
+assert "token" not in public_user(u), "Токен не должен утекать"
+assert "is_admin" not in public_user(u), "Служебный флаг не должен утекать"
+assert public_user({"id": 2, "name": "Б"}) == {"id": 2, "name": "Б"}, "Отсутствующие поля пропускаются без ошибки"
+assert public_user({"secret": 1}) == {}, "Неизвестные поля не попадают в ответ"
+assert "password" in u, "Исходный словарь не меняется"
+assert public_users([u, {"id": 3, "name": "В", "email": "v@x.ru", "internal": 1}]) == [
+    {"id": 1, "name": "Аня", "email": "a@x.ru"},
+    {"id": 3, "name": "В", "email": "v@x.ru"},
+], "Правило применяется к каждому пользователю"
+assert public_users([]) == [], "Пустой список"
+--- solution
+PUBLIC_FIELDS = ("id", "name", "email")
+
+def public_user(user):
+    return {k: user[k] for k in PUBLIC_FIELDS if k in user}
+
+def public_users(users):
+    return [public_user(u) for u in users]
+--- hint
+Список разрешённых полей надёжнее списка запрещённых: новое секретное поле в модели не попадёт в ответ само. Пройди по `("id", "name", "email")` и бери только те ключи, что есть в `user`.
 ```
 
 ```exercise

@@ -24,6 +24,30 @@ export interface ExerciseBlock {
   tests: string
   solution: string
   hint?: string
+  /** "Найди баг": the starter is almost-working code with a mistake to fix */
+  bug?: boolean
+}
+
+/** "Что выведет программа?" — the learner types the expected output, then the code runs. */
+export interface PredictBlock {
+  kind: 'predict'
+  code: string
+  explain?: string
+}
+
+/** A step-by-step diagram: how a request / data flows through parts of a system. */
+export interface FlowBlock {
+  kind: 'flow'
+  steps: { title: string; text: string }[]
+}
+
+/** Parsons problem: put shuffled lines back in order. `lines` is the correct order. */
+export interface OrderBlock {
+  kind: 'order'
+  title: string
+  prompt: string
+  lines: string[]
+  explain?: string
 }
 
 export interface CodeBlock {
@@ -47,7 +71,7 @@ export interface CalloutBlock {
   text: string
 }
 
-export type Block = MarkdownBlock | CodeBlock | QuizBlock | ExerciseBlock | CalloutBlock
+export type Block = MarkdownBlock | CodeBlock | QuizBlock | ExerciseBlock | CalloutBlock | PredictBlock | OrderBlock | FlowBlock
 
 export interface ParsedLesson {
   meta: LessonMeta
@@ -69,7 +93,7 @@ export function parseFrontmatter(src: string): { meta: LessonMeta; body: string 
 }
 
 const FENCE = /^```([a-z]+)([^\n]*)\n([\s\S]*?)^```[ \t]*$/gm
-const SPECIAL = new Set(['python', 'quiz', 'exercise', 'tip', 'warn', 'info', 'fact'])
+const SPECIAL = new Set(['python', 'quiz', 'exercise', 'predict', 'order', 'flow', 'tip', 'warn', 'info', 'fact'])
 
 export function parseLesson(src: string): ParsedLesson {
   const { meta, body } = parseFrontmatter(src)
@@ -84,7 +108,10 @@ export function parseLesson(src: string): ParsedLesson {
     const inner = content.replace(/\n$/, '')
     if (lang === 'python') blocks.push(parseCode(inner, metaStr))
     else if (lang === 'quiz') blocks.push(parseQuiz(inner))
-    else if (lang === 'exercise') blocks.push(parseExercise(inner))
+    else if (lang === 'exercise') blocks.push({ ...parseExercise(inner), bug: /\bbug\b/.test(metaStr) || undefined })
+    else if (lang === 'predict') blocks.push(parsePredict(inner))
+    else if (lang === 'order') blocks.push(parseOrder(inner))
+    else if (lang === 'flow') blocks.push(parseFlow(inner))
     else blocks.push({ kind: 'callout', tone: lang as CalloutBlock['tone'], text: inner })
   }
   const rest = body.slice(last)
@@ -157,13 +184,77 @@ function parseExercise(src: string): ExerciseBlock {
   }
 }
 
+/** Splits "head\n--- name\nbody…" into the head and named sections. */
+function sections(src: string, names: string[]): { head: string; parts: Record<string, string> } {
+  const chunks = src.split(new RegExp(`^--- (${names.join('|')})[ \\t]*$`, 'm'))
+  const parts: Record<string, string> = {}
+  for (let i = 1; i < chunks.length; i += 2) parts[chunks[i]] = chunks[i + 1].replace(/^\n/, '').replace(/\n+$/, '')
+  return { head: chunks[0], parts }
+}
+
+/**
+ * ```predict
+ * code whose output the learner must guess
+ * --- explain
+ * why it prints that
+ * ```
+ */
+function parsePredict(src: string): PredictBlock {
+  const { head, parts } = sections(src, ['explain'])
+  return { kind: 'predict', code: head.replace(/\n+$/, ''), explain: parts.explain?.trim() || undefined }
+}
+
+/**
+ * ```order
+ * # Title
+ * Prompt in markdown…
+ * --- lines
+ * lines of code in the CORRECT order (indentation is kept)
+ * --- explain
+ * text shown after solving
+ * ```
+ */
+function parseOrder(src: string): OrderBlock {
+  const { head, parts } = sections(src, ['lines', 'explain'])
+  const h = head.trim()
+  const titleMatch = /^#\s+(.+)$/m.exec(h)
+  return {
+    kind: 'order',
+    title: titleMatch ? titleMatch[1].trim() : 'Собери программу',
+    prompt: titleMatch ? h.replace(titleMatch[0], '').trim() : h,
+    lines: (parts.lines ?? '').split('\n').filter((l) => l.trim()),
+    explain: parts.explain?.trim() || undefined,
+  }
+}
+
+/**
+ * ```flow
+ * Браузер | отправляет GET /posts/5
+ * urls.py | находит подходящий путь
+ * ```
+ */
+function parseFlow(src: string): FlowBlock {
+  const steps = src
+    .split('\n')
+    .filter((l) => l.trim())
+    .map((l) => {
+      const i = l.indexOf('|')
+      return i < 0 ? { title: l.trim(), text: '' } : { title: l.slice(0, i).trim(), text: l.slice(i + 1).trim() }
+    })
+  return { kind: 'flow', steps }
+}
+
 /** Stable ids of interactive blocks inside a lesson: q0, q1, e0, … */
-export function interactiveIds(blocks: Block[]): { quizzes: string[]; exercises: string[] } {
+export function interactiveIds(blocks: Block[]): { quizzes: string[]; exercises: string[]; predicts: string[]; orders: string[] } {
   const quizzes: string[] = []
   const exercises: string[] = []
+  const predicts: string[] = []
+  const orders: string[] = []
   for (const b of blocks) {
     if (b.kind === 'quiz') quizzes.push(`q${quizzes.length}`)
     if (b.kind === 'exercise') exercises.push(`e${exercises.length}`)
+    if (b.kind === 'predict') predicts.push(`p${predicts.length}`)
+    if (b.kind === 'order') orders.push(`o${orders.length}`)
   }
-  return { quizzes, exercises }
+  return { quizzes, exercises, predicts, orders }
 }

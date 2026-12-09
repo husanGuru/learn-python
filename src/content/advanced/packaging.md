@@ -57,6 +57,17 @@ print(sys.modules["json"] is json)
 print(type(json).__name__, json.__name__)
 ```
 
+```predict
+import json
+
+json.flag = "привет"
+
+import json as other
+print(other.flag, other is json)
+--- explain
+Второй `import` не загружает модуль заново, а берёт готовый объект из `sys.modules`. Это тот же самый модуль, поэтому добавленный атрибут виден, а `is` даёт `True`.
+```
+
 ## Виртуальное окружение
 
 Проекту A нужна библиотека версии 1, проекту B — версии 2. Если ставить всё в одно место, кто-то сломается. **Виртуальное окружение** (venv) — это отдельная папка с библиотеками для одного проекта:
@@ -104,6 +115,12 @@ def parse(version):
 
 print(parse("1.10.0"))
 print(parse("1.10.0") > parse("1.9.0"))
+```
+
+```predict
+print(sorted(["1.10", "1.9", "1.2"]))
+--- explain
+Строки сравниваются посимвольно, а `"1"` меньше `"2"` и `"9"`, поэтому `"1.10"` оказалось раньше `"1.2"`. Версии нужно превращать в числа: `(1, 10)` больше `(1, 9)`.
 ```
 
 ```info
@@ -156,6 +173,14 @@ uv sync                 # восстановить окружение по lock-
 ```
 
 Он создаёт файл `uv.lock` с точными версиями всех библиотек — его коммитят, чтобы у всех было одинаковое окружение.
+
+```flow
+Окружение | `python -m venv .venv` создаёт папку с библиотеками проекта
+Установка | `pip install` или `uv add` ставит пакеты и записывает версии
+Описание | `pyproject.toml` и lock-файл фиксируют зависимости
+Git | коммитим описание, но не `.venv`
+Другой компьютер | `uv sync` или `pip install -r requirements.txt` восстанавливает то же окружение
+```
 
 ```quiz
 ? Зачем нужно виртуальное окружение?
@@ -344,4 +369,37 @@ def check_environment(text, installed):
     return problems
 --- hint
 Для каждой строки отрежь комментарий, найди `==` или `>=`, приведи имя к нижнему регистру. Сначала проверь, есть ли пакет, и только потом версию.
+```
+
+```exercise bug
+# Найди баг: следующая версия
+`bump(version, part)` возвращает следующую версию вида `МАЖОР.МИНОР.ПАТЧ`. `part` — `"major"`, `"minor"` или `"patch"`. При увеличении старшей части младшие обнуляются: `1.4.7` → `1.5.0`. Сейчас функция падает, а если бы не падала, забывала бы обнулять.
+--- starter
+def bump(version, part):
+    major, minor, patch = version.split(".")
+    if part == "major":
+        major += 1
+    elif part == "minor":
+        minor += 1
+    else:
+        patch += 1
+    return f"{major}.{minor}.{patch}"
+--- tests
+assert bump("1.4.7", "patch") == "1.4.8", "patch: 1.4.7 → 1.4.8"
+assert bump("1.4.7", "minor") == "1.5.0", "minor: младшая часть обнуляется"
+assert bump("1.4.7", "major") == "2.0.0", "major: обнуляются минорная и патч"
+assert bump("1.9.9", "patch") == "1.9.10", "Числа, а не строки: 9 → 10"
+assert bump("0.0.0", "minor") == "0.1.0", "Нули тоже работают"
+--- solution
+def bump(version, part):
+    major, minor, patch = (int(x) for x in version.split("."))
+    if part == "major":
+        major, minor, patch = major + 1, 0, 0
+    elif part == "minor":
+        minor, patch = minor + 1, 0
+    else:
+        patch += 1
+    return f"{major}.{minor}.{patch}"
+--- hint
+После `split` части остаются строками: преврати их в `int`. И не забудь обнулить младшие части при увеличении старшей.
 ```

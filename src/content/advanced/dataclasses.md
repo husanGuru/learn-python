@@ -154,6 +154,34 @@ print(asdict(versions[0]))
 Порядок объявления полей влияет на сортировку. Если не хочешь, чтобы поле участвовало в сравнении, объяви его так: `note: str = field(default="", compare=False)`.
 ```
 
+```predict
+from dataclasses import dataclass, field
+
+@dataclass
+class C:
+    items: list = field(default_factory=list)
+
+a = C()
+b = C()
+a.items.append(1)
+print(b.items, a == b)
+--- explain
+У каждого объекта свой список, поэтому у `b` он пуст. Сравнение сравнивает поля: `[1]` и `[]` — разные, значит `False`.
+```
+
+```predict
+from dataclasses import dataclass
+
+@dataclass(order=True)
+class V:
+    major: int
+    minor: int
+
+print(V(1, 10) < V(1, 9), V(2, 0) > V(1, 99))
+--- explain
+Сравнение идёт как у кортежей: `(1, 10)` против `(1, 9)` — при равном `major` решает `minor`, и `10 > 9`, поэтому первое `False`. Во втором случае уже `major` решает всё: `2 > 1`, то есть `True`.
+```
+
 ```quiz
 ? Что делает `@dataclass` с аннотацией `price: int`, если передать строку `"сто"`?
 - Выбросит `TypeError`
@@ -236,6 +264,20 @@ def top(scores, n):
     return sorted(scores, reverse=True)[:n]
 --- hint
 С `order=True` объекты можно сортировать обычным `sorted`. Добавь `reverse=True` и возьми срез.
+```
+
+```order
+# Свой dataclass
+Расставь строки так, чтобы программа напечатала `Point(x=1, y=2)`.
+--- lines
+from dataclasses import dataclass
+@dataclass
+class Point:
+    x: int
+    y: int
+print(Point(1, 2))
+--- explain
+Сначала импорт, затем декоратор прямо над классом, потом поля в порядке `x`, `y` (в этом порядке они идут в конструктор), и в конце — печать.
 ```
 
 ```exercise

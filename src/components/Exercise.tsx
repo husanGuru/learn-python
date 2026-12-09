@@ -44,7 +44,7 @@ export function Exercise({ block, solvedKey }: { block: ExerciseBlock; solvedKey
   return (
     <section className={`exercise ${solved ? 'is-done' : ''}`} data-testid="exercise">
       <header className="ex-head">
-        <div className="block-label">Задача {solved && <span className="badge-done"><IconCheck /> решено</span>}</div>
+        <div className="block-label">{block.bug ? 'Найди баг' : 'Задача'} {solved && <span className="badge-done"><IconCheck /> решено</span>}</div>
         <h3>{block.title}</h3>
       </header>
       <Md>{block.prompt}</Md>

@@ -33,6 +33,15 @@ b.extend([3, 4])
 print(b)         # элементы «влились»
 ```
 
+```predict
+a = [1, 2]
+a.extend([3, 4])
+a.append([5])
+print(len(a), a[-1])
+--- explain
+После `extend` в списке четыре элемента: `[1, 2, 3, 4]`. `append([5])` кладёт список целиком как один элемент, поэтому длина становится 5, а последний элемент — это `[5]`.
+```
+
 ## Удаляем и ищем: remove, pop, index, count
 
 ```python
@@ -113,6 +122,16 @@ print(b)
 print(a is b)
 ```
 
+```predict
+a = [3, 1, 2]
+b = a
+b.sort()
+c = sorted(a, reverse=True)
+print(a, c)
+--- explain
+`b` — это тот же самый список, что и `a`, поэтому `b.sort()` отсортировал и `a`: `[1, 2, 3]`. А `sorted(..., reverse=True)` создал новый список по убыванию: `[3, 2, 1]`.
+```
+
 ```tip
 Хочешь изменить список, но сохранить исходный? Сначала `backup = data.copy()`, потом делай что угодно с `data`. Копия защитит от неприятных сюрпризов.
 ```
@@ -189,6 +208,35 @@ second = data.pop(0)
 print("Обслужен:", second)
 --- hint
 `data.pop(0)` убирает первый элемент и возвращает его — сразу можно напечатать. Повтори это два раза.
+```
+
+```exercise bug
+# Лучший и худший
+В списке `scores` лежат баллы. Программа должна напечатать две строки: `Лучший: 95` и `Худший: 60`, а сам список `scores` остаться в исходном порядке. Сейчас она падает с ошибкой, а даже если бы не падала, портит исходный список. Найди причину.
+--- starter
+scores = [70, 95, 60, 88]
+ordered = scores.sort()
+print("Лучший:", ordered[-1])
+print("Худший:", ordered[0])
+--- tests
+import re, io, contextlib
+def run(v):
+    ns = {}
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        exec(re.sub(r"(?m)^scores\s*=.*$", f"scores = {v!r}", _code), ns)
+    return ns["scores"], [l.strip() for l in buf.getvalue().strip().split("\n")]
+for v in [[70, 95, 60, 88], [5, 1, 9], [3, 3, 7, 2]]:
+    s, lines = run(list(v))
+    assert lines == [f"Лучший: {max(v)}", f"Худший: {min(v)}"], f"Для {v} нужно вывести «Лучший: {max(v)}» и «Худший: {min(v)}»"
+    assert s == v, f"Исходный список scores не должен меняться, а сейчас он {s}"
+--- solution
+scores = [70, 95, 60, 88]
+ordered = sorted(scores)
+print("Лучший:", ordered[-1])
+print("Худший:", ordered[0])
+--- hint
+`sort()` меняет список на месте и возвращает `None`. Нужен `sorted(scores)`: он вернёт новый список и не тронет исходный.
 ```
 
 ```exercise

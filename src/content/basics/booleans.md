@@ -71,6 +71,14 @@ print(not has_pass)
 
 Порядок такой: сначала `not`, потом `and`, потом `or`. Если сомневаешься, ставь скобки: `(a or b) and c` читается однозначно.
 
+```predict
+a = True
+b = False
+print(a or b and False, (a or b) and False)
+--- explain
+`and` сильнее `or`, поэтому первое выражение читается как `a or (b and False)`, то есть `True or False` — `True`. Скобки во втором меняют порядок: `(True or False) and False` — `False`.
+```
+
 ## Цепочки сравнений
 
 В Python можно писать сравнения так, как в математике:
@@ -98,6 +106,12 @@ print(bool(" "))
 ```
 
 Пробел — это уже не пустая строка, поэтому `bool(" ")` даёт `True`.
+
+```predict
+print(bool(" "), bool(0.0), 5 > 3 > 4, 1 < 2 < 3)
+--- explain
+Пробел — непустая строка, значит `True`, а `0.0` ложно. Цепочка `5 > 3 > 4` — это `5 > 3 and 3 > 4`, вторая часть ложна, получается `False`. А `1 < 2 < 3` истинна.
+```
 
 ## Оператор in для строк
 
@@ -180,6 +194,32 @@ password = "secret123"
 is_ok = len(password) > 7 and password != "password"
 --- hint
 Соедини два условия через `and`: `len(password) > 7` и `password != "password"`.
+```
+
+```exercise bug
+# Пропуск в клуб
+В клуб пускают тех, кому есть 18 лет или больше, и у кого есть пропуск `has_pass`. Результат хранится в `can_enter`. Но сейчас клуб пускает и тех, у кого пропуска нет, и не пускает ровно восемнадцатилетних. Найди две ошибки.
+--- starter
+age = 20
+has_pass = True
+can_enter = age > 18 or has_pass
+--- tests
+import re
+def run(a, p):
+    ns = {}
+    code = re.sub(r"(?m)^age\s*=.*$", f"age = {a}", _code)
+    code = re.sub(r"(?m)^has_pass\s*=.*$", f"has_pass = {p}", code)
+    exec(code, ns)
+    return ns["can_enter"]
+cases = [(20, True, True), (20, False, False), (18, True, True), (17, True, False), (17, False, False), (18, False, False)]
+for a, p, e in cases:
+    assert run(a, p) is e, f"При age = {a} и has_pass = {p} can_enter должна быть {e}"
+--- solution
+age = 20
+has_pass = True
+can_enter = age >= 18 and has_pass
+--- hint
+«И» между условиями — это `and`, а «18 или больше» записывается как `>= 18`.
 ```
 
 ```exercise

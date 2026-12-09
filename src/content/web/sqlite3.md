@@ -23,6 +23,16 @@ for row in cursor:
 
 `execute` возвращает **курсор** — объект, из которого читают результат. Каждая строка приходит кортежем. `INTEGER PRIMARY KEY` заполняется автоматически.
 
+## Путь запроса
+
+```flow
+Python | вызывает `con.execute("SELECT ... WHERE name = ?", (name,))`
+sqlite3 | передаёт базе текст запроса и значения отдельно
+SQLite | разбирает запрос, выполняет его и находит строки
+Курсор | хранит результат и отдаёт его порцией за порцией
+Python | читает строки: `fetchone()`, `fetchmany(n)`, `fetchall()` или цикл `for`
+```
+
 ## Как читать результат
 
 ```python
@@ -37,6 +47,18 @@ sql = "SELECT name, population FROM cities ORDER BY population DESC"
 print(con.execute(sql).fetchone())   # одна строка или None
 print(con.execute(sql).fetchmany(2)) # не больше двух
 print(con.execute(sql).fetchall())   # все списком
+```
+
+```predict
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.executescript("CREATE TABLE t (n INTEGER); INSERT INTO t VALUES (1), (2), (3);")
+cur = con.execute("SELECT n FROM t ORDER BY n")
+print(cur.fetchone(), cur.fetchmany(1))
+print(cur.fetchall(), cur.fetchone())
+--- explain
+Курсор помнит, где остановился: `fetchone()` забрал `(1,)`, `fetchmany(1)` следующую строку `[(2,)]`. Остаток `fetchall()` — `[(3,)]`, а когда строки кончились, `fetchone()` возвращает `None`. Прочитанное повторно не отдаётся.
 ```
 
 Обращаться к столбцам по номеру неудобно. Если задать `row_factory = sqlite3.Row`, строки начнут вести себя почти как словари:
@@ -150,6 +172,22 @@ except sqlite3.IntegrityError as e:
 print(con.execute("SELECT * FROM acc").fetchall())
 ```
 
+```predict
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE t (n INTEGER CHECK (n >= 0))")
+try:
+    with con:
+        con.execute("INSERT INTO t VALUES (1)")
+        con.execute("INSERT INTO t VALUES (-1)")
+except sqlite3.IntegrityError:
+    print("откат")
+print(con.execute("SELECT COUNT(*) FROM t").fetchone())
+--- explain
+Второй `INSERT` нарушает `CHECK`, и возникает `IntegrityError`. Блок `with con:` откатывает всю транзакцию, включая уже выполненный первый `INSERT`. В таблице нет ни одной строки: `(0,)`.
+```
+
 Борису деньги уже «начислились», но второй запрос нарушил ограничение `CHECK`, и откатилось всё.
 
 ```info
@@ -178,6 +216,38 @@ print(con.execute("SELECT * FROM acc").fetchall())
 + Будет отменена
 - Останется, но помеченной как ошибочная
 > При исключении блок `with con:` делает `rollback`, и отменяются все изменения транзакции.
+```
+
+```exercise bug
+# Баг: переименование без параметров
+Функция `rename_user(con, user_id, new_name)` меняет имя пользователя и возвращает `True`, если пользователь найден, иначе `False`. В ней две ошибки: значения подставлены в SQL через f-строку (ломается на апострофе и открыта для инъекций), и изменения не сохраняются. Исправь обе.
+--- starter
+def rename_user(con, user_id, new_name):
+    cur = con.execute(f"UPDATE users SET name = '{new_name}' WHERE id = {user_id}")
+    return cur.rowcount == 1
+--- tests
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)")
+db.executemany("INSERT INTO users VALUES (?, ?)", [(1, "Аня"), (2, "Борис")])
+db.commit()
+
+def names():
+    return db.execute("SELECT name FROM users ORDER BY id").fetchall()
+
+assert rename_user(db, 1, "Анна") is True and names() == [("Анна",), ("Борис",)], "Обычное переименование"
+assert not db.in_transaction, "Изменения сохранены (commit)"
+assert rename_user(db, 2, "O'Brien") is True and names()[1] == ("O'Brien",), "Апостроф в имени не ломает запрос"
+assert rename_user(db, 99, "Никто") is False, "Нет такого пользователя → False"
+assert rename_user(db, 1, "x' WHERE 1=1 --") is True and names() == [("x' WHERE 1=1 --",), ("O'Brien",)], "Текст попадает в имя как есть и не затрагивает других"
+--- solution
+def rename_user(con, user_id, new_name):
+    with con:
+        cur = con.execute("UPDATE users SET name = ? WHERE id = ?", (new_name, user_id))
+    return cur.rowcount == 1
+--- hint
+Подставь значения через `?` и передай их кортежем. Чтобы изменения сохранились, выполни запрос внутри `with con:` или вызови `con.commit()`.
 ```
 
 ```exercise

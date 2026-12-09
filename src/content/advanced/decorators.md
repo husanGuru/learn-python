@@ -116,6 +116,13 @@ def cheer(name):
 cheer("Аня")
 ```
 
+```flow
+`@repeat(3)` | Python вызывает `repeat(3)` — она возвращает сам декоратор
+`decorator(func)` | декоратор получает исходную функцию и возвращает `wrapper`
+`cheer = wrapper` | имя `cheer` теперь указывает на обёртку
+`cheer("Аня")` | выполняется `wrapper`: он вызывает исходную функцию три раза
+```
+
 ## Несколько декораторов
 
 Они применяются снизу вверх: ближайший к функции — первым.
@@ -141,6 +148,40 @@ print(text.__name__)
 ```
 
 Заметь последнюю строку: имя функции стало `wrapper`. Это исправляет `functools.wraps` — о нём следующий урок.
+
+```predict
+def deco(func):
+    print("декорирую")
+    def wrapper():
+        print("вызов")
+        return func()
+    return wrapper
+
+@deco
+def hi():
+    print("hi")
+
+print("до вызова")
+hi()
+--- explain
+Тело `deco` выполняется один раз, сразу при объявлении `hi`, поэтому «декорирую» печатается первым. «вызов» и «hi» появятся только при вызове.
+```
+
+```predict
+def twice(func):
+    def wrapper(*args):
+        func(*args)
+        func(*args)
+    return wrapper
+
+@twice
+def add(a, b):
+    return a + b
+
+print(add(1, 2))
+--- explain
+В `wrapper` нет `return`, поэтому результат исходной функции потерян и вызов возвращает `None`.
+```
 
 ```quiz
 ? Чему равносильна запись `@timer` над функцией `work`?
@@ -213,6 +254,42 @@ def count_calls(func):
     return wrapper
 --- hint
 После объявления `wrapper` задай `wrapper.calls = 0`, а внутри него увеличивай `wrapper.calls`.
+```
+
+```exercise bug
+# Кэш результатов
+Декоратор `cache` должен запоминать результат для каждого набора позиционных аргументов и не вызывать функцию повторно. Сейчас кэш не работает, а результат получается странным. Найди две ошибки.
+--- starter
+def cache(func):
+    def wrapper(*args):
+        saved = {}
+        if args not in saved:
+            saved[args] = func(*args)
+        return saved
+    return wrapper
+--- tests
+calls = []
+@cache
+def slow(a, b):
+    calls.append((a, b))
+    return a + b
+assert slow(1, 2) == 3, "slow(1, 2) → 3, а не словарь"
+assert slow(1, 2) == 3 and len(calls) == 1, "Повторный вызов берёт результат из кэша"
+assert slow(2, 1) == 3 and len(calls) == 2, "Другие аргументы — новый расчёт"
+@cache
+def zero():
+    return 0
+assert zero() == 0 and zero() == 0, "Результат 0 тоже возвращается верно"
+--- solution
+def cache(func):
+    saved = {}
+    def wrapper(*args):
+        if args not in saved:
+            saved[args] = func(*args)
+        return saved[args]
+    return wrapper
+--- hint
+Словарь `saved` создаётся заново при каждом вызове `wrapper` — вынеси его наружу. И верни не весь словарь, а значение для `args`.
 ```
 
 ```exercise

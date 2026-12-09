@@ -74,6 +74,18 @@ n = dedupe(data)
 print(data[:n])
 ```
 
+```predict
+nums = [1, 1, 2, 3, 3]
+write = 1
+for read in range(1, len(nums)):
+    if nums[read] != nums[write - 1]:
+        nums[write] = nums[read]
+        write += 1
+print(write, nums)
+--- explain
+Читающий указатель находит новые значения и копирует их в позицию пишущего. Значит, `write = 3`, а первые три элемента — `1, 2, 3`. Но «хвост» никто не очищал: он остался от старого списка, поэтому весь список выглядит как `[1, 2, 3, 3, 3]`. Поэтому функция возвращает длину, а не просто список.
+```
+
 ## Окно фиксированной длины
 
 Нужна максимальная выручка за 3 дня подряд. Можно каждый раз считать `sum` заново, а можно **сдвигать окно**: прибавить новый элемент и вычесть ушедший.
@@ -89,6 +101,19 @@ def best_sum(nums, k):
 
 sales = [5, 2, 8, 1, 9, 3, 4]
 print(best_sum(sales, 3))
+```
+
+```predict
+nums = [2, 1, 5, 1, 3, 2]
+k = 3
+window = sum(nums[:k])
+sums = [window]
+for i in range(k, len(nums)):
+    window += nums[i] - nums[i - k]
+    sums.append(window)
+print(sums)
+--- explain
+Первое окно `2 + 1 + 5 = 8`. Дальше сдвигаем: `8 + 1 - 2 = 7`, `7 + 3 - 1 = 9`, `9 + 2 - 5 = 6`. Всего окон `len(nums) - k + 1 = 4`.
 ```
 
 ## Окно переменной длины
@@ -147,6 +172,43 @@ print("Скользящее окно:  ", fast(data, 500), "шагов")
 + Прибавить вошедший элемент и вычесть вышедший
 - Умножить старую сумму на `k`
 > Это `O(1)` на сдвиг вместо `O(k)`.
+```
+
+```exercise bug
+# Баг в скользящем окне
+Функция `longest_distinct(s)` должна вернуть длину самой длинной подстроки без повторяющихся символов. На строках вроде `"abba"` она ошибается: левая граница окна сдвигается недостаточно. Найди и исправь ошибку.
+--- starter
+def longest_distinct(s):
+    seen = set()
+    left = best = 0
+    for right, ch in enumerate(s):
+        if ch in seen:
+            seen.remove(s[left])
+            left += 1
+        seen.add(ch)
+        best = max(best, right - left + 1)
+    return best
+--- tests
+assert longest_distinct("abcabcbb") == 3, "abc — три символа"
+assert longest_distinct("") == 0, "Пустая строка — 0"
+assert longest_distinct("bbbbb") == 1, "Все символы одинаковые"
+assert longest_distinct("abba") == 2, "abba: после второй b окно должно сжаться до одного символа"
+assert longest_distinct("pwwkew") == 3, "wke — три символа"
+assert longest_distinct("dvdf") == 3, "vdf — три символа"
+assert longest_distinct("a" * 1000 + "b") == 2, "Длинный повтор"
+--- solution
+def longest_distinct(s):
+    seen = set()
+    left = best = 0
+    for right, ch in enumerate(s):
+        while ch in seen:
+            seen.remove(s[left])
+            left += 1
+        seen.add(ch)
+        best = max(best, right - left + 1)
+    return best
+--- hint
+Один сдвиг левой границы не всегда убирает повтор. Окно нужно сжимать, пока повтор не исчезнет.
 ```
 
 ```exercise

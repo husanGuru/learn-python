@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 import { achievements } from './achievements'
 import { toast } from './toasts'
 
-export const XP = { quiz: 5, quizRetry: 2, exercise: 15, run: 0 }
+export const XP = { quiz: 5, quizRetry: 2, exercise: 15, order: 10, orderRetry: 5, run: 0 }
 
 export const today = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -123,3 +123,37 @@ export const useProgress = create<ProgressState>()(
     { name: 'learn-python-progress', version: 1 },
   ),
 )
+
+// ── Backup: progress lives only in this browser, so let people carry it as a file ──
+const DATA_KEYS = ['xp', 'completed', 'solved', 'firstTry', 'activity', 'streak', 'bestStreak', 'lastActive', 'runs', 'lastLesson', 'unlocked', 'theme', 'code'] as const
+
+export function exportProgress(): string {
+  const s = useProgress.getState()
+  const data: Record<string, unknown> = {}
+  for (const k of DATA_KEYS) data[k] = s[k]
+  return JSON.stringify({ app: 'learn-python', version: 1, exportedAt: new Date().toISOString(), data }, null, 1)
+}
+
+/** Returns an error message, or null on success. */
+export function importProgress(json: string): string | null {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(json)
+  } catch {
+    return 'Это не JSON-файл прогресса.'
+  }
+  const d = (parsed as { app?: string; data?: Record<string, unknown> })?.data
+  if ((parsed as { app?: string })?.app !== 'learn-python' || !d || typeof d !== 'object') return 'Файл не похож на прогресс этого курса.'
+  const isObj = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v)
+  if (typeof d.xp !== 'number' || !isObj(d.completed) || !isObj(d.solved)) return 'Файл повреждён: нет XP или списка пройденных уроков.'
+  const next: Record<string, unknown> = {}
+  for (const k of DATA_KEYS) {
+    const v = d[k]
+    if (v === undefined) continue
+    const want = typeof (initial as Record<string, unknown>)[k]
+    if (want !== 'undefined' && (want === 'object' ? !isObj(v) : typeof v !== want)) continue
+    next[k] = v
+  }
+  useProgress.setState({ ...initial, ...next } as Partial<ProgressState>)
+  return null
+}

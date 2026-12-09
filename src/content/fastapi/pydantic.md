@@ -213,6 +213,21 @@ print(check(Customer, {"name": 5, "address": {}}))
 
 Результат похож на `loc` из настоящих ошибок Pydantic: `("address", "city")`.
 
+```predict
+def validate(data, schema):
+    out, errors = {}, []
+    for name, tp in schema.items():
+        try:
+            out[name] = tp(data[name])
+        except (KeyError, ValueError):
+            errors.append(name)
+    return out, errors
+
+print(validate({"price": "9.5", "count": "три"}, {"price": float, "count": int, "title": str}))
+--- explain
+Проверка не останавливается на первой ошибке, а собирает все: `count` не превращается в `int`, а `title` отсутствует. В результат попало только то, что прошло: `price` стал числом `9.5`. Так же ведёт себя `ValidationError`: он показывает все проблемы сразу.
+```
+
 ```tip
 Описывай модели один раз и используй везде: для входящих данных, для ответа, для документации. Это и есть главная идея FastAPI.
 ```
@@ -312,6 +327,20 @@ def coerce(data, schema):
     return result
 --- hint
 Собирай новый словарь `result`. Оберни `tp(data[name])` в `try/except (ValueError, TypeError)` и в обоих случаях поднимай `ValueError(f"поле {name}")`.
+```
+
+```order
+# Приведение типов по схеме
+Собери функцию, которая приводит значения к нужным типам, и напечатай результат.
+--- lines
+def coerce(data, schema):
+    result = {}
+    for name, tp in schema.items():
+        result[name] = tp(data[name])
+    return result
+print(coerce({"price": "99.5", "count": "3"}, {"price": float, "count": int}))
+--- explain
+Сначала создаём пустой результат, потом цикл по схеме, внутри — приведение типа, и только после цикла `return`. `print` вызываем после определения функции.
 ```
 
 ```exercise

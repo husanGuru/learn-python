@@ -1,0 +1,333 @@
+order_id,date,customer,category,product,quantity,unit_price
+1251,2024-01-01,Elena,Sports ,Dumbbells,1,48.6
+1248,2024-01-02,Hugo,Sports ,Yoga Mat,1,19.9
+1128,2024-01-03,Anna,Home,Plant Pot,2,8.91
+1137,2024-01-03,Pavel, Sports ,Yoga Mat,,19.9
+1314,2024-01-03,Sergey,Sports,Yoga Mat ,4,19.9
+1031,04.01.2024,Zoya,Electronics,Webcam,2,44.0
+1081,2024-01-04,Dmitri,Toys,Lego Set,2,62.1
+1242,04.01.2024,Yuri,Books,Notebook,1,4.2
+1115,2024-01-05,Ulf,sports,Yoga Mat,2,17.91
+1200,2024-01-06,Leo,Books,Novel,5,12.5
+1134,31.02.2024,Pavel,Home,Desk Lamp,2,26.4
+1228,2024-01-07,Vera,Toys,Puzzle,1,16.5
+1038,2024-01-10,Ulf,Electronics,Headphones,4,59.9
+1173,2024-01-10,Anna,Toys,Lego Set,2,62.1
+1199,2024-01-10,Maria,Toys,Board Game,5,30.25
+1212,2024-01-10,Clara,Electronics,Headphones,2,59.9
+1273,2024-01-10,Zoya,Home ,Blanket,3,32.0
+1192,2024-01-11,Elena,Home,Plant Pot,4,
+1295,2024-01-12,Wanda,sports,Dumbbells,2,54.0
+1071,2024-01-13,Olga,Home,Desk Lamp,5,24.0
+1079,2024-01-13,Maria,Books,Python Handbook ,2,31.5
+1077,2024-01-14,Zoya,Home,Desk Lamp,3,26.4
+1080,2024-01-14,Leo,TOYS,Puzzle,1,15.0
+1177,2024-01-14,Yuri,Books,Atlas,1,40.0
+1005,2024-01-15,Yuri,Home,Blanket,1,28.8
+1021,2024-01-15,Quinn, Sports ,Yoga Mat,1,19.9
+1097,15.01.2024,Sergey,Books,Novel,1,12.5
+1184,15.01.2024,Leo,Home,Plant Pot,2,8.91
+1298,2024-01-16,Wanda,SPORTS,Water Bottle,,
+1301,2024-01-16,Tanya,Home,Plant Pot,1,9.9
+1171,2024-01-17,Jan,Home,Blanket,1,28.8
+1174,17.01.2024,Wanda,Electronics ,Headphones,3,59.9
+1231,2024-01-18,Nikita,Home,Mug,5,6.5
+1300,2024-01-18,Sergey,sports,Dumbbells,1,54.0
+1218,2024-01-19,,Sports,Water Bottle,1,
+1004,20.01.2024,Nikita,BOOKS,Notebook,2,4.2
+1129,2024-01-20,Katya,Sports,Dumbbells,3,48.6
+1176,2024-01-20,Sergey,Electronics,Headphones,1,59.9
+1272,20.01.2024,Nikita,books,Notebook,5,4.2
+1099,21.01.2024,Hugo,Books,Notebook,2,4.2
+1211,2024-01-21,Ulf, Books ,Atlas,-1,40.0
+1093,22.01.2024,Dmitri,Sports,Water Bottle,1,9.79
+1023,2024-01-23,Tanya,BOOKS,Python Handbook,1,38.5
+1277,23.01.2024,,Electronics,Power Bank,3,32.89
+1180,2024-01-25,Dmitri,Toys,Robot Kit,5,49.0
+1284,25.01.2024,Anna,Home,Mug,1,6.5
+1256,2024-01-26,Ulf,Sports,Water Bottle,1,9.79
+1303,2024-01-26,Clara,Toys,Lego Set,2,69.0
+1042,2024-01-27,Rita, Sports ,Dumbbells,4,54.0
+1108,2024-01-27,Yuri,Sports,Dumbbells,5,48.6
+1126,27.01.2024,Tanya,Home,Desk Lamp,2,24.0
+1024,2024-01-28,Anna,Sports,Yoga Mat,3,21.89
+1035,2024-01-28,Anna,Toys,Robot Kit,,49.0
+1091,2024-01-28,Quinn, Home ,Mug,2,6.5
+1086,2024-01-30,Pavel,Home,Plant Pot,3,9.9
+1150,30.01.2024,Zoya,Toys ,Robot Kit,2,53.9
+1307,2024-01-30,Sergey,Home,Blanket ,1,35.2
+1152,2024-01-31,Clara,Books,Notebook,1,4.2
+1025,2024-02-01,Dmitri, Home ,Desk Lamp,1,24.0
+1025,2024-02-01,Dmitri, Home ,Desk Lamp,1,24.0
+1098,2024-02-01,Anna,Toys,Robot Kit,2,49.0
+1226,2024-02-01,Elena,Toys,Lego Set,5,69.0
+1084,2024-02-02,Pavel,Electronics,Power Bank ,4,26.91
+1161,2024-02-02,Irina,Home,Mug,4,7.15
+1286,2024-02-02,Jan,Electronics,Webcam,2,48.4
+1064,2024-02-03,Nikita,Books,Atlas,1,40.0
+1213,2024-02-03,Galina,Electronics,Power Bank,5,32.89
+1011,2024-02-04,Irina,Books,Atlas,1,36.0
+1018,2024-02-04,Pavel,Sports,Dumbbells,1,54.0
+1006,2024-02-05,Galina,Home,Blanket,3,32.0
+1062,05.02.2024,Galina,Sports ,Water Bottle ,2,8.9
+1191,06.02.2024,Olga,Electronics,Webcam,2,44.0
+1236,2024-02-06,Katya,Books,Notebook,2,4.2
+1278,2024-02-07,Quinn,SPORTS,Water Bottle,4,9.79
+1090,2024-02-08,Boris,books,Python Handbook,2,35.0
+1121,2024-02-08,Vera, Sports ,Water Bottle,3,8.9
+1206,2024-02-08,Elena,Toys,Board Game,1,
+1280,2024-02-08,Yuri, Toys ,Board Game,2,27.5
+1043,n/a,Galina,Books,Python Handbook,,38.5
+1069,2024-02-10,Olga,Electronics,Webcam,1,44.0
+1262,2024-02-12,Elena,Electronics,Headphones,1,53.91
+1235,2024-02-13,Sergey,Electronics,Headphones,1,
+1283,2024-02-13,Ulf,Toys,Robot Kit,3,49.0
+1014,2024-02-14,Leo,Electronics,USB Cable,2,6.75
+1022,2024-02-14,Felix,Books,Notebook,1,4.62
+1045,2024-02-14,Olga,Books,Atlas,3,40.0
+1039,16.02.2024,Vera,Sports,Dumbbells,1,
+1289,2024-02-16,Tanya,Sports,Yoga Mat,1,21.89
+1168,2024-02-17,,Electronics,Power Bank,1,29.9
+1148,2024-02-18,Felix,Sports ,Yoga Mat,5,21.89
+1182,2024-02-18,Yuri,Electronics,Webcam,2,44.0
+1217,2024-02-22,Olga,Electronics ,Webcam,1,48.4
+1217,2024-02-22,Olga,Electronics ,Webcam,1,48.4
+1027,23.02.2024,Katya,Books,Notebook,5,4.2
+1050,2024-02-23,Ulf,Home,Blanket,1,35.2
+1072,2024-02-23,Ulf,Sports,Dumbbells,3,54.0
+1074,2024-02-24,Ulf,Sports,Water Bottle,2,8.9
+1196,2024-02-24,Leo,Books,Novel,2,11.25
+1285,2024-02-24,Anna,Sports ,Yoga Mat,4,17.91
+1019,2024-02-25,Katya,Books,Notebook,2,4.2
+1120,2024-02-25,Maria,Books,Novel,2,12.5
+1133,25.02.2024,Hugo,Books,Notebook,1,4.2
+1136,25.02.2024,Ulf,Home,Blanket,2,35.2
+1162,2024-02-25,Yuri,TOYS,Puzzle ,5,15.0
+1162,2024-02-25,Yuri,TOYS,Puzzle ,5,15.0
+1255,2024-02-27,Sergey, Sports ,Water Bottle,4,8.9
+1008,2024-02-28,Irina,Books,Python Handbook,1,35.0
+1015,28.02.2024,Wanda,Electronics,USB Cable,2,7.5
+1229,2024-02-28,Felix,electronics,USB Cable ,4,7.5
+1239,2024-02-29,Irina,Home,Plant Pot,5,9.9
+1240,29.02.2024,Galina,Home,Desk Lamp,5,24.0
+1145,2024-03-01,Pavel,Home,Mug,1,6.5
+1103,2024-03-02,Maria,Toys,Board Game,4,27.5
+1274,2024-03-02,Clara,Books,Novel,1,13.75
+1320,2024-03-02,Clara,HOME,Desk Lamp,1,21.6
+1227,2024-03-03,Vera,Sports,Water Bottle,4,8.9
+1089,2024-03-04,Zoya,Sports,Dumbbells ,1,48.6
+1138,05.03.2024,Boris,Toys,Puzzle,3,16.5
+1165,2024-03-06,Boris,Toys,Board Game,2,24.75
+1002,08.03.2024,Nikita,Sports,Yoga Mat,3,17.91
+1105,2024-03-08,Ulf,Sports,Yoga Mat,1,19.9
+1224,2024-03-08,Galina,Electronics,USB Cable,1,8.25
+1233,2024-03-08,Sergey,Sports,Yoga Mat,1,19.9
+1311,2024-03-08,Wanda,Home,Desk Lamp,1,24.0
+1101,2024-03-09,Elena,Books,Novel,2,12.5
+1028,10.03.2024,Sergey, Toys ,Board Game,4,27.5
+1259,2024-03-10,Wanda,Home,Blanket,2,32.0
+1092,2024-03-11,Leo,Electronics,USB Cable,2,7.5
+1147,2024-03-12,Quinn, Electronics ,Power Bank,2,29.9
+1053,2024-03-13,Tanya,Books,Notebook,1,4.2
+1116,2024-03-13,Elena,Toys,Board Game,1,30.25
+1131,2024-03-14,Zoya,ELECTRONICS,USB Cable,3,7.5
+1151,2024-03-14,Rita,Toys,Robot Kit,1,53.9
+1281,2024-03-15,Anna,Electronics,USB Cable,1,8.25
+1158,2024-03-16,Olga,Sports,Water Bottle,1,8.01
+1189,2024-03-16,Jan, Sports ,Water Bottle,1,8.9
+1202,2024-03-16,Leo,home,Mug,3,6.5
+1112,2024-03-19,,Books,Atlas,2,
+1254,2024-03-19,Dmitri,Electronics,Power Bank,5,32.89
+1279,2024-03-19,Dmitri,Electronics,Power Bank,4,29.9
+1215,2024-03-20,Vera,Electronics,Headphones,2,59.9
+1051,2024-03-21,Olga,Home,Mug ,2,6.5
+1075,2024-03-21,Tanya,Home,Plant Pot,1,9.9
+1078,2024-03-21,Quinn,Books ,Novel,5,12.5
+1237,2024-03-21,Katya,Electronics,Webcam,2,48.4
+1179,2024-03-22,Vera,Home,Mug,4,5.85
+1160,2024-03-23,Anna,Books,Atlas,5,40.0
+1007,2024-03-24,Nikita,Toys,Board Game,,27.5
+1205,2024-03-26,Jan,Toys,Board Game,3,27.5
+1036,27.03.2024,Leo,Home,Plant Pot,1,8.91
+1082,2024-03-28,Yuri,Sports,Water Bottle,1,8.9
+1118,2024-03-28,Rita,Electronics,USB Cable,1,7.5
+1135,2024-03-28,Irina,Toys,Puzzle,,15.0
+1153,,Irina,Electronics,Headphones,4,59.9
+1313,2024-03-28,Rita,Toys,Board Game,2,24.75
+1198,2024-03-30,,Books,Novel,3,11.25
+1020,2024-03-31,Hugo,Electronics,Power Bank,1,29.9
+1260,2024-04-01,Wanda,Books,Python Handbook,1,35.0
+1066,2024-04-02,Vera, Toys ,Lego Set,5,69.0
+1094,2024-04-02,Olga,Home,Desk Lamp,4,26.4
+1159,2024-04-02,Jan,Electronics,Power Bank,1,29.9
+1193,2024-04-02,,Toys,Board Game,5,24.75
+1270,2024-04-02,Clara,Toys ,Lego Set,2,69.0
+1244,2024-04-03,Irina,Sports,Dumbbells,1,54.0
+1146,2024-04-05,Anna,Toys,Board Game,,27.5
+1197,2024-04-05,Anna,Books,Python Handbook,2,31.5
+1044,06.04.2024,Sergey,sports,Dumbbells,5,48.6
+1088,2024-04-06,Anna,Sports,Dumbbells,1,54.0
+1156,07.04.2024,Felix,Toys,Puzzle,4,15.0
+1183,07.04.2024,Maria,Electronics,Headphones,1,53.91
+1060,2024-04-08,Katya,Electronics,USB Cable,4,7.5
+1060,2024-04-08,Katya,Electronics,USB Cable,4,7.5
+1144,2024-04-08,Hugo,Books,Atlas,1,44.0
+1012,09.04.2024,Felix,Sports,Water Bottle,5,8.9
+1123,2024-04-09,,Toys,Robot Kit,1,
+1250,2024-04-09,Ulf,Electronics,USB Cable,3,7.5
+1140,2024-04-10,Vera,Electronics,Headphones,,59.9
+1309,2024-04-10,Zoya,Books ,Python Handbook,1,31.5
+1030,2024-04-11,Vera,Books ,Novel,5,12.5
+1294,2024-04-12,Galina,Sports,Dumbbells,5,48.6
+1130,2024-04-14,,Sports,Yoga Mat,1,
+1293,2024-04-14,Pavel,Electronics,Webcam ,2,44.0
+1293,2024-04-14,Pavel,Electronics,Webcam ,2,44.0
+1111,2024-04-15,Boris,Electronics ,Power Bank,3,32.89
+1246,15.04.2024,Dmitri,Sports,Dumbbells,3,59.4
+1261,2024-04-15,Galina,Books,Python Handbook,4,31.5
+1017,2024-04-16,Irina, Books ,Python Handbook,2,35.0
+1124,2024-04-16,Dmitri,Home,Mug,,6.5
+1124,2024-04-16,Dmitri,Home,Mug,,6.5
+1048,17.04.2024,Olga,Toys,Lego Set,2,69.0
+1225,2024-04-17,Wanda,Home,Blanket ,1,32.0
+1269,2024-04-17,Felix, Sports ,Yoga Mat,1,19.9
+1178,2024-04-19,Pavel,Toys,Robot Kit ,4,53.9
+1178,2024-04-19,Pavel,Toys,Robot Kit ,4,53.9
+1040,2024-04-21,Katya,Electronics,Webcam,1,44.0
+1181,2024-04-22,,Electronics ,USB Cable,1,7.5
+1276,2024-04-22,Nikita,Home,Mug,3,6.5
+1318,2024-04-22,Felix,Sports,Dumbbells,3,54.0
+1104,2024-04-23,Rita,SPORTS,Dumbbells,2,54.0
+1319,2024-04-23,Tanya,Electronics,Webcam,4,44.0
+1029,2024-04-24,Jan,Toys,Puzzle,1,15.0
+1085,2024-04-25,Irina,Books,Python Handbook,1,31.5
+1190,2024-04-27,Katya,Electronics,Power Bank,4,32.89
+1247,2024-04-27,Ulf,Books,Notebook,5,3.78
+1016,2024-04-28,Vera,SPORTS,Water Bottle,4,8.01
+1187,28.04.2024,Hugo,Sports,Water Bottle,2,9.79
+1306,2024-04-28,Felix,Home,Blanket,1,35.2
+1037,2024-04-29,Felix,Toys,Board Game,-2,30.25
+1070,2024-04-29,Nikita,home,Desk Lamp,1,24.0
+1070,2024-04-29,Nikita,home,Desk Lamp,1,24.0
+1263,2024-04-29,Quinn,Home,Mug,1,6.5
+1312,2024-04-29,Olga,Electronics,Power Bank,2,29.9
+1001,30.04.2024,Zoya,Books,Atlas,4,40.0
+1057,2024-04-30,Dmitri,Home,Desk Lamp,1,21.6
+1100,2024-04-30,Quinn, Toys ,Robot Kit,4,44.1
+1238,2024-04-30,Katya,Books,Novel,1,11.25
+1304,30.04.2024,Olga,Sports,Dumbbells,4,54.0
+1102,2024-05-02,Vera,Electronics,USB Cable,4,7.5
+1265,2024-05-02,Dmitri,Home,Desk Lamp,2,21.6
+1117,03.05.2024,Quinn,Sports,Water Bottle,2,8.9
+1033,2024-05-07,Anna,Sports,Yoga Mat,3,17.91
+1157,2024-05-07,Boris,Sports,Yoga Mat,2,19.9
+1047,2024-05-08,Hugo,Sports ,Yoga Mat,3,19.9
+1009,2024-05-09,Katya,Home,Blanket,1,35.2
+1032,2024-05-09,Rita,Toys,Robot Kit,5,49.0
+1207,2024-05-09,Sergey,Sports,Dumbbells,1,59.4
+1214,09.05.2024,Elena,Electronics,Webcam,2,44.0
+1034,2024-05-10,Tanya,Home,Plant Pot,2,9.9
+1073,2024-05-11,Vera,Home,Blanket,1,32.0
+1287,2024-05-12,Galina,Toys,Lego Set,5,69.0
+1316,2024-05-13,Vera,Electronics,Power Bank,4,29.9
+1316,2024-05-13,Vera,Electronics,Power Bank,4,29.9
+1003,2024-05-14,Quinn,Sports,Yoga Mat,3,19.9
+1065,2024-05-15,Irina,Toys,Robot Kit,1,44.1
+1132,2024-05-15,Zoya,Books,Notebook,3,4.2
+1210,2024-05-15,Jan,Toys,Lego Set,1,69.0
+1219,16.05.2024,Irina,Electronics,Power Bank,5,29.9
+1222,2024-05-16,Olga,Toys,Puzzle,5,13.5
+1249,2024-05-16,Elena,Electronics,Headphones,1,53.91
+1076,2024-05-17,Elena,Sports ,Water Bottle,3,8.9
+1041,19.05.2024,Nikita,Sports,Yoga Mat,1,19.9
+1096,2024-05-19,Olga,Electronics,Power Bank,3,29.9
+1282,2024-05-19,Nikita,Books,Novel,5,12.5
+1310,19.05.2024,Wanda,Sports,Dumbbells,3,48.6
+1063,2024-05-20,,Books,Notebook,2,4.62
+1297,21.05.2024,Irina,Sports,Yoga Mat,1,
+1139,2024-05-23,Nikita,Electronics,Power Bank,3,26.91
+1223,2024-05-23,Katya,Sports,Water Bottle,1,8.9
+1109,2024-05-24,Katya,Sports,Water Bottle,5,8.01
+1234,24.05.2024,Yuri,Toys,Robot Kit,2,44.1
+1243,24.05.2024,Leo, Sports ,Water Bottle,2,8.9
+1315,2024-05-24,Anna,Books,Notebook,2,4.2
+1110,26.05.2024,Tanya,Home,Mug,2,6.5
+1201,2024-05-26,Wanda,Books,Atlas,3,40.0
+1267,2024-05-26,Maria,Home ,Plant Pot,5,9.9
+1264,27.05.2024,Felix,Electronics,Webcam,,44.0
+1067,2024-05-28,Maria,Toys,Robot Kit,1,49.0
+1107,28.05.2024,,Books,Novel,1,13.75
+1149,2024-05-28,Anna,Sports,Yoga Mat,1,19.9
+1059,2024-05-29,Wanda,Books,Novel,1,12.5
+1268,2024-05-29,Nikita,Electronics,USB Cable,2,8.25
+1142,2024-05-30,Maria,Home,Blanket,1,32.0
+1167,2024-05-30,Zoya,Electronics,Power Bank,2,26.91
+1058,2024-05-31,Hugo,Home,Mug,1,5.85
+1125,2024-05-31,Dmitri,Books,Novel,1,12.5
+1252,2024-06-01,Boris, Books ,Python Handbook,1,35.0
+1266,2024-06-01,Zoya,Books,Notebook ,1,3.78
+1155,2024-06-03,Dmitri,Electronics,Power Bank,5,26.91
+1221,2024-06-03,Vera,Electronics,USB Cable,1,7.5
+1052,2024-06-04,Yuri,Home,Plant Pot,0,9.9
+1087,2024-06-04,Yuri,Sports,Water Bottle,4,8.9
+1127,2024-06-04,Galina,Sports ,Water Bottle,5,8.9
+1204,2024-06-04,Ulf,Electronics,Headphones,3,59.9
+1232,2024-06-04,Ulf,Books,Novel,3,13.75
+1055,2024-06-05,Boris,home,Mug,2,6.5
+1258,2024-06-06,Felix,Electronics,USB Cable,2,7.5
+1095,2024-06-07,Irina,Books,Python Handbook,3,35.0
+1220,2024-06-07,Nikita,Toys,Puzzle,3,16.5
+1275,2024-06-07,Felix,Sports ,Water Bottle,2,
+1302,2024-06-08,Maria,Electronics,Headphones,4,65.89
+1154,2024-06-09,Quinn,Electronics,Headphones,,65.89
+1296,2024-06-09,Galina,Sports,Dumbbells,4,54.0
+1061,2024-06-10,,home,Mug,2,6.5
+1119,10.06.2024,Vera,Sports,Yoga Mat,5,21.89
+1119,10.06.2024,Vera,Sports,Yoga Mat,5,21.89
+1026,2024-06-11,Sergey,Sports,Dumbbells,2,59.4
+1143,2024-06-11,Boris,Books,Notebook,1,4.2
+1291,2024-06-11,Elena,Books,Notebook,1,4.2
+1046,2024-06-12,,Electronics,Power Bank ,2,26.91
+1056,2024-06-12,Galina, Home ,Mug ,1,5.85
+1163,2024-06-12,Tanya,Electronics,Headphones,4,59.9
+1170,2024-06-12,Pavel,Sports,Dumbbells,2,54.0
+1203,2024-06-12,,Books,Novel,1,11.25
+1049,2024-06-14,Ulf,Sports,Yoga Mat,4,19.9
+1054,2024-06-14,,Toys,Robot Kit,1,49.0
+1113,2024-06-14,Quinn,Sports,Water Bottle,3,8.01
+1068,2024-06-15,Leo,Toys,Lego Set ,5,75.9
+1068,2024-06-15,Leo,Toys,Lego Set ,5,75.9
+1216,2024-06-15,Katya,Toys,Lego Set,1,69.0
+1241,2024-06-15,Anna,Electronics,Headphones,1,59.9
+1010,2024-06-16,Leo,Sports,Yoga Mat,5,19.9
+1288,2024-06-16,Dmitri,Books,Notebook,4,4.2
+1175,2024-06-17,Anna,Home,Mug,1,6.5
+1186,2024-06-18,Leo,Books,Atlas,2,44.0
+1106,2024-06-19,Dmitri,Home,Desk Lamp,5,24.0
+1188,19.06.2024,Anna,Books,Python Handbook,4,38.5
+1194,2024-06-19,Wanda,Home,Desk Lamp,2,21.6
+1195,19.06.2024,Leo,home,Mug,3,6.5
+1208,19.06.2024,Elena,home,Plant Pot,2,9.9
+1209,2024-06-19,Dmitri,Electronics,Headphones,4,59.9
+1172,20.06.2024,Clara,Toys,Lego Set ,1,62.1
+1083,21.06.2024,Galina,Sports,Dumbbells,5,48.6
+1245,2024-06-21,,Electronics,Power Bank,5,32.89
+1271,2024-06-21,Hugo,Toys,Robot Kit,2,53.9
+1290,2024-06-21,Pavel,Toys,Robot Kit,5,44.1
+1290,2024-06-21,Pavel,Toys,Robot Kit,5,44.1
+1013,2024-06-24,Dmitri,Books,Atlas,1,40.0
+1257,2024-06-24,Dmitri,Books,Python Handbook,1,31.5
+1305,2024-06-24,Clara,toys,Robot Kit,2,49.0
+1166,25.06.2024,Leo,Toys,Robot Kit,5,49.0
+1299,2024-06-25,Boris,Toys,Board Game,3,30.25
+1230,26.06.2024,Irina,Home,Desk Lamp,3,21.6
+1317,2024-06-26,Vera,Toys,Board Game,2,30.25
+1114,2024-06-27,Katya,Electronics,Power Bank,2,32.89
+1253,2024-06-27,Maria,Electronics,Power Bank,2,26.91
+1292,2024-06-27,Leo,Home,Mug,,7.15
+1185,28.06.2024,,Books,Notebook,1,
+1169,2024-06-29,Maria,Sports,Water Bottle,2,8.01
+1122,2024-06-30,Hugo,Home,Blanket,5,32.0
+1141,2024-06-30,Rita, Sports ,Water Bottle,1,8.9
+1164,2024-06-30,Felix,Electronics,Headphones,,53.91
+1308,2024-06-30,Elena,sports,Dumbbells,,54.0

@@ -23,6 +23,16 @@ Django появился в 2005 году в редакции газеты, гд�
 5. Данные отдаются в **шаблон**, получается HTML.
 6. Ответ `HttpResponse` идёт обратно через middleware к браузеру.
 
+```flow
+Браузер | отправляет `GET /posts/42/`
+Middleware | слои на входе: сессии, безопасность, авторизация
+urls.py | находит `posts/<int:pk>/` и выбирает view
+View | берёт данные у модели и готовит контекст
+Model | достаёт пост из базы через ORM
+Template | превращает данные в HTML
+Ответ | `HttpResponse` идёт обратно через middleware к браузеру
+```
+
 Смоделируем это на чистом Python. Сначала самый простой маршрутизатор: словарь «путь → функция».
 
 ```python
@@ -154,6 +164,20 @@ def secret_view(request):
 app = logging_middleware(auth_middleware(secret_view))
 app({"path": "/secret/"})
 app({"path": "/secret/", "user": "anya"})
+```
+
+```predict
+def mw(name):
+    def wrap(nxt):
+        def handler(req):
+            return f"{name}({nxt(req)})"
+        return handler
+    return wrap
+
+app = mw("A")(mw("B")(lambda req: "view"))
+print(app(1))
+--- explain
+Первым применили `mw("B")`, он обернул view. Затем `mw("A")` обернул уже результат, поэтому `A` — самый внешний слой: `A(B(view))`.
 ```
 
 ## «Батарейки в комплекте»
@@ -312,6 +336,23 @@ def build_app(view, middlewares):
     return handler
 --- hint
 Оборачивай с конца списка: сначала самый внутренний middleware, последним — самый внешний. Пригодится `reversed`.
+```
+
+```order
+# Сборка middleware
+Собери программу: middleware `timing` дописывает к ответу view метку `[ok]`, затем приложение вызывается.
+--- lines
+def timing(next_handler):
+    def wrapper(request):
+        response = next_handler(request)
+        return response + " [ok]"
+    return wrapper
+def view(request):
+    return "hello"
+app = timing(view)
+print(app({}))
+--- explain
+Сначала объявляем middleware и view, затем оборачиваем view в middleware и только после этого вызываем приложение.
 ```
 
 ```exercise

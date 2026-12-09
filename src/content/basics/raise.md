@@ -136,6 +136,38 @@ print(check_name(""))
 
 Заметь: в трейсбеке видно и твоё сообщение, и строку, откуда бросили исключение.
 
+```predict
+def check(x):
+    if x < 0:
+        raise ValueError("минус")
+    return x
+
+for v in [3, -1, 5]:
+    try:
+        print(check(v))
+    except ValueError:
+        print("ошибка")
+--- explain
+Для `-1` функция бросает исключение, и `print(check(v))` не успевает ничего напечатать: управление сразу уходит в `except`, а цикл идёт дальше. Получается `3`, `ошибка`, `5`.
+```
+
+```predict
+def f():
+    try:
+        raise KeyError("k")
+    except KeyError:
+        print("лог")
+        raise
+
+try:
+    f()
+except KeyError:
+    print("поймали снаружи")
+print("дальше")
+--- explain
+Внутри `f` ошибка поймана, печатается `лог`, а голый `raise` выбрасывает то же исключение заново. Его ловит внешний `except`: `поймали снаружи`. После этого программа спокойно идёт дальше.
+```
+
 ```quiz
 ? Что делает `raise ValueError("плохо")`?
 - Печатает «плохо» и идёт дальше
@@ -189,6 +221,38 @@ def check_age(age):
     return age
 --- hint
 Проверь `if age < 0 or age > 150:` и внутри напиши `raise ValueError("...")`.
+```
+
+```exercise bug
+# Проверка процента
+Функция `parse_percent(text)` превращает строку в целое число от 0 до 100. Если число вне этого диапазона, функция должна **бросить** `ValueError`. Сейчас она не бросает ошибку ни при каких значениях. Найди и исправь две ошибки.
+--- starter
+def parse_percent(text):
+    value = int(text)
+    if value < 0 and value > 100:
+        return ValueError("Процент должен быть от 0 до 100")
+    return value
+--- tests
+def raises(arg):
+    try:
+        parse_percent(arg)
+    except ValueError:
+        return True
+    return False
+assert parse_percent("45") == 45, "parse_percent('45') → 45"
+assert parse_percent("0") == 0, "Граница 0 допустима"
+assert parse_percent("100") == 100, "Граница 100 допустима"
+assert raises("-1"), "parse_percent('-1') должна бросить ValueError"
+assert raises("101"), "parse_percent('101') должна бросить ValueError"
+assert raises("500"), "parse_percent('500') должна бросить ValueError"
+--- solution
+def parse_percent(text):
+    value = int(text)
+    if value < 0 or value > 100:
+        raise ValueError("Процент должен быть от 0 до 100")
+    return value
+--- hint
+Число не может быть одновременно меньше 0 и больше 100: нужно `or`. А `return` лишь отдаёт объект ошибки как обычное значение, исключение создаёт `raise`.
 ```
 
 ```exercise

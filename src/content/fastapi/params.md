@@ -32,10 +32,8 @@ def get_item(item_id: int):
 Всё, что есть в сигнатуре функции, но не входит в путь, считается query-параметром. Если у аргумента есть значение по умолчанию, параметр необязателен:
 
 ```python static
-from typing import Optional
-
 @app.get("/items")
-def list_items(skip: int = 0, limit: int = 10, q: Optional[str] = None):
+def list_items(skip: int = 0, limit: int = 10, q: str | None = None):
     return {"skip": skip, "limit": limit, "q": q}
 ```
 
@@ -43,7 +41,7 @@ def list_items(skip: int = 0, limit: int = 10, q: Optional[str] = None):
 - `GET /items?limit=5&q=чай` → `skip=0, limit=5, q="чай"`;
 - аргумент без значения по умолчанию (`page: int`) обязателен: без него придёт `422`.
 
-Вместо `Optional[str] = None` в современном Python пишут `str | None = None`.
+Запись `str | None = None` означает «строка или ничего»; старый вариант `Optional[str]` значит то же самое.
 
 ## Как FastAPI это делает: разбор пути
 
@@ -122,31 +120,41 @@ print(read_query(list_items, ""))
 
 Здесь тип взят по значению по умолчанию. Настоящий FastAPI смотрит на аннотации и умеет больше, но идея та же: что не пришло, то по умолчанию.
 
+```predict
+from urllib.parse import parse_qs
+
+q = parse_qs("limit=5&tag=a&tag=b&flag=")
+print(q["tag"], q["limit"][0] + "1", "flag" in q)
+--- explain
+Повторяющийся ключ собирается в список, а значения остаются строками: `"5" + "1"` даёт `"51"`, а не `6`. Поэтому типы приводят по аннотациям. Ключ с пустым значением `flag=` `parse_qs` по умолчанию отбрасывает.
+```
+
 ## Ограничения: Path и Query
 
 Чтобы запретить `limit=-5` или `limit=1000000`, используются функции `Query` и `Path`. Они принимают те же ограничения, что и `Field` в Pydantic:
 
 ```python static
+from typing import Annotated
 from fastapi import Query, Path
 
 @app.get("/items/{item_id}")
 def get_item(
-    item_id: int = Path(gt=0, description="Номер товара"),
-    q: str | None = Query(default=None, min_length=2, max_length=50),
+    item_id: Annotated[int, Path(gt=0, description="Номер товара")],
+    q: Annotated[str | None, Query(min_length=2, max_length=50)] = None,
 ):
     return {"item_id": item_id, "q": q}
 
 @app.get("/search")
-def search(limit: int = Query(default=10, ge=1, le=100)):
+def search(limit: Annotated[int, Query(ge=1, le=100)] = 10):
     return {"limit": limit}
 ```
 
 Запрос `GET /search?limit=500` получит `422`: сработало `le=100`. Все ограничения заодно попадают в документацию `/docs`.
 
-Если нужно принять несколько значений одного ключа (`?tag=a&tag=b`), аннотируй список: `tags: list[str] = Query(default=[])`.
+Если нужно принять несколько значений одного ключа (`?tag=a&tag=b`), аннотируй список: `tags: Annotated[list[str], Query()] = []`.
 
 ```info
-Современный стиль записи — `Annotated`: `limit: Annotated[int, Query(ge=1, le=100)] = 10`. Он делает то же самое, но не путает значение по умолчанию с описанием параметра. Ты встретишь оба варианта.
+`Annotated` — рекомендуемый стиль: ограничения лежат в аннотации, а значение по умолчанию остаётся обычным `= 10`. В старых примерах встретишь `limit: int = Query(default=10, ge=1, le=100)`: он тоже работает.
 ```
 
 ## Enum: только разрешённые значения
@@ -225,7 +233,7 @@ print(find("/users/me", sorted(routes, key=lambda t: "{" in t)))
 ```
 
 ```quiz
-? Что означает `limit: int = Query(default=10, ge=1, le=100)`?
+? Что означает `limit: Annotated[int, Query(ge=1, le=100)] = 10`?
 - Параметр обязателен, и его значение от 1 до 100
 + Параметр необязателен (по умолчанию 10), а если передан, то от 1 до 100 включительно
 - Значение должно быть строго больше 1 и строго меньше 100
@@ -317,6 +325,38 @@ def convert(func, raw):
     return result
 --- hint
 Пройди по `raw.items()`, достань `hints.get(key)`. Если тип есть, вызови его на значении внутри `try/except ValueError`; при ошибке сразу `return None`.
+```
+
+```exercise bug
+# Баг: страница со смещением и без лимита
+Функция `get_page(items, page, size)` возвращает `(200, срез)` для страницы с номером `page` (с единицы) по `size` элементов. Если `page < 1`, `size < 1` или `size > 100`, она должна вернуть `(422, [])`. Сейчас первая страница пропускается, а слишком большой `size` не отклоняется. Найди и исправь ошибки.
+--- starter
+def get_page(items, page, size):
+    if page < 1 or size < 1:
+        return 422, []
+    start = page * size
+    return 200, items[start:start + size]
+--- tests
+data = list(range(1, 8))
+assert get_page(data, 1, 3) == (200, [1, 2, 3]), "Первая страница начинается с первого элемента"
+assert get_page(data, 2, 3) == (200, [4, 5, 6]), "Вторая страница"
+assert get_page(data, 3, 3) == (200, [7]), "Последняя страница неполная"
+assert get_page(data, 4, 3) == (200, []), "Страница за пределами списка пуста, но это не ошибка"
+assert get_page(data, 0, 3) == (422, []), "page=0 → 422"
+assert get_page(data, 1, 0) == (422, []), "size=0 → 422"
+assert get_page(data, -1, 3) == (422, []), "Отрицательная страница → 422"
+big = list(range(300))
+assert get_page(big, 1, 100)[0] == 200 and len(get_page(big, 1, 100)[1]) == 100, "size=100 допустим"
+assert get_page(big, 1, 101) == (422, []), "size=101 → 422"
+assert get_page([], 1, 10) == (200, []), "Пустой список — пустая страница"
+--- solution
+def get_page(items, page, size):
+    if page < 1 or size < 1 or size > 100:
+        return 422, []
+    start = (page - 1) * size
+    return 200, items[start:start + size]
+--- hint
+Страницы нумеруются с 1, значит смещение — `(page - 1) * size`. В условии проверки аргументов не хватает верхней границы для `size`.
 ```
 
 ```exercise

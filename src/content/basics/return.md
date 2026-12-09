@@ -125,6 +125,29 @@ print(sign(0))
 
 Для нуля ни одна ветка не сработала, и пришёл `None`. Следи, чтобы функция возвращала значение на каждом пути.
 
+```predict
+def f(x):
+    for i in range(3):
+        if i == x:
+            return i * 10
+    return -1
+
+print(f(2), f(5))
+--- explain
+При `x = 2` на последнем шаге цикла `i` совпадает с `x`, и `return` сразу выходит из функции с `20`. При `x = 5` совпадения нет, цикл заканчивается, и срабатывает `return -1`.
+```
+
+```predict
+def split(n):
+    return n // 10, n % 10
+
+r = split(47)
+print(r)
+print(r[0] + r[1])
+--- explain
+`return a, b` возвращает один кортеж, поэтому `r` — это `(4, 7)`, и к нему можно обращаться по индексам: `4 + 7 = 11`.
+```
+
 ```quiz
 ? Что напечатает `print(f(3))`, если `def f(x): x * 2`?
 - `6`
@@ -168,6 +191,31 @@ def bigger(a, b):
     return b
 --- hint
 Проверь `if a >= b:` и сделай `return a`, а иначе `return b`.
+```
+
+```exercise bug
+# Первое чётное
+Функция `first_even(numbers)` должна **вернуть** первое чётное число списка, а если чётных нет (или список пуст) — `None`. Сейчас она работает неправильно почти на любых данных. Найди и исправь две ошибки.
+--- starter
+def first_even(numbers):
+    for n in numbers:
+        if n % 2 == 0:
+            print(n)
+        return None
+--- tests
+assert first_even([1, 3, 4, 6]) == 4, "first_even([1, 3, 4, 6]) → 4"
+assert first_even([2, 5]) == 2, "first_even([2, 5]) → 2"
+assert first_even([1, 3, 5]) is None, "Нет чётных — None"
+assert first_even([]) is None, "Пустой список — None"
+assert first_even([7, 9, 10, 12]) == 10, "Вернуть нужно первое чётное, а не последнее"
+--- solution
+def first_even(numbers):
+    for n in numbers:
+        if n % 2 == 0:
+            return n
+    return None
+--- hint
+Здесь `print` вместо `return`. А `return None` стоит внутри цикла, поэтому функция выходит уже после первого элемента. Его место — после цикла.
 ```
 
 ```exercise

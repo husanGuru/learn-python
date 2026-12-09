@@ -162,6 +162,18 @@ for b in [Book("Дюна", 500, 3), Book("Эмма", 300, 0)]:
     print(adm.row(b))
 ```
 
+```predict
+class A:
+    list_display = ("title", "year")
+    def title(self, obj):
+        return obj["title"].upper()
+
+adm, obj = A(), {"title": "дюна", "year": 1965}
+print([getattr(adm, c)(obj) if hasattr(adm, c) else obj[c] for c in adm.list_display])
+--- explain
+Для `title` у класса есть одноимённый метод, он и вызывается: получается `ДЮНА`. У `year` метода нет, поэтому значение берётся из объекта. Так админка выбирает между методом `ModelAdmin` и полем модели.
+```
+
 Правило то же, что у настоящей админки: имя из `list_display` ищется сначала как метод `ModelAdmin`, затем как поле модели.
 
 ## Связанные объекты: inline
@@ -306,6 +318,56 @@ def build_list(rows, list_display, filters):
     return result
 --- hint
 Условие фильтра: `all(row.get(k) == v for k, v in filters.items())`. Для пустого словаря `all` даёт `True`. Колонки бери через `row.get(col, "—")`.
+```
+
+```exercise bug
+# Баг: действие без проверки прав
+Действие `publish_selected(user, posts, ids)` помечает выбранные посты как опубликованные (`published = True`) и возвращает их число. Выполнять его может только суперпользователь (`is_superuser`) или сотрудник (`is_staff`), у которого в списке `perms` есть `"publish"`. Остальным нужно выбрасывать `PermissionError`, не меняя данные. Сейчас проверки нет, и действие доступно любому. Добавь её.
+--- starter
+def publish_selected(user, posts, ids):
+    count = 0
+    for post in posts:
+        if post["id"] in ids:
+            post["published"] = True
+            count += 1
+    return count
+--- tests
+def make():
+    return [{"id": 1, "published": False}, {"id": 2, "published": False}, {"id": 3, "published": False}]
+
+admin = {"is_superuser": True, "is_staff": True, "perms": []}
+editor = {"is_superuser": False, "is_staff": True, "perms": ["publish"]}
+intern = {"is_superuser": False, "is_staff": True, "perms": ["view"]}
+guest = {"is_superuser": False, "is_staff": False, "perms": ["publish"]}
+
+posts = make()
+assert publish_selected(admin, posts, {1, 3}) == 2, "Суперпользователь публикует два поста"
+assert [p["published"] for p in posts] == [True, False, True], "Опубликованы только выбранные"
+posts = make()
+assert publish_selected(editor, posts, {2}) == 1, "Редактор с правом publish может публиковать"
+for user, who in [(intern, "стажёр без права"), (guest, "не сотрудник, даже с правом")]:
+    posts = make()
+    try:
+        publish_selected(user, posts, {1, 2})
+        assert False, f"Для пользователя ({who}) нужен PermissionError"
+    except PermissionError:
+        pass
+    assert not any(p["published"] for p in posts), "При отказе данные не должны меняться"
+posts = make()
+assert publish_selected(editor, posts, set()) == 0, "Пустой выбор: ноль постов"
+--- solution
+def publish_selected(user, posts, ids):
+    allowed = user["is_superuser"] or (user["is_staff"] and "publish" in user["perms"])
+    if not allowed:
+        raise PermissionError("Нет прав на публикацию")
+    count = 0
+    for post in posts:
+        if post["id"] in ids:
+            post["published"] = True
+            count += 1
+    return count
+--- hint
+Проверку прав делай в самом начале, до цикла. Условие: суперпользователь ИЛИ (сотрудник И есть право `publish`).
 ```
 
 ```exercise

@@ -126,14 +126,23 @@ MAX_LEN = 60
 for node in ast.walk(ast.parse(source)):
     if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
         if ast.get_docstring(node) is None:
-            print(f"строка {node.lineno}: D103 у {node.name!r} нет докстринга")
+            print(f"строка {node.lineno}: D10x у {node.name!r} нет докстринга")
 
 for number, line in enumerate(source.splitlines(), start=1):
     if len(line) > MAX_LEN:
         print(f"строка {number}: E501 {len(line)} символов (максимум {MAX_LEN})")
 ```
 
-Настоящий ruff устроен так же: разбирает код, прогоняет по правилам и выдаёт коды (`F401`, `E501`), по которым правило можно включить или отключить.
+```predict
+import ast
+
+src = 'def f():\n    "doc"\n    return 1\n\ndef g():\n    return 2\n'
+print([(n.name, ast.get_docstring(n)) for n in ast.parse(src).body])
+--- explain
+Если первой инструкцией функции стоит строка, она и есть докстринг: для `f` это `'doc'`. У `g` строки нет, и `get_docstring` возвращает `None`. Так мини-линтер понимает, у каких функций нет описания: `[('f', 'doc'), ('g', None)]`.
+```
+
+Настоящий ruff устроен так же: разбирает код, прогоняет по правилам и выдаёт коды (`F401`, `E501`), по которым правило можно включить или отключить. Кстати, у докстрингов коды разные: `D101` — класс, `D102` — метод, `D103` — публичная функция (в нашем мини-линтере все они сведены в `D10x`).
 
 ```tip
 Подключи ruff в редакторе: VS Code с расширением Ruff форматирует файл при сохранении и подчёркивает проблемы на лету. Ещё лучше добавить его в pre-commit или CI: плохой код просто не пройдёт проверку.
@@ -174,6 +183,16 @@ print("untyped:", get_type_hints(untyped))
 
 # аннотации не проверяются при запуске
 print(total("abc", "x") if False else "Python не остановил бы нас, если бы мы вызвали с ошибкой")
+```
+
+```predict
+def double(x: int) -> int:
+    return x * 2
+
+print(double("ab"))
+print(double.__annotations__)
+--- explain
+Аннотации при запуске не проверяются: `"ab" * 2` даёт `abab`, и никакой ошибки нет. Сами подсказки просто хранятся в `__annotations__`: `{'x': <class 'int'>, 'return': <class 'int'>}`. Ошибку покажет только mypy или редактор до запуска.
 ```
 
 Напишем простейшую «проверку типов» на этих подсказках:
@@ -220,6 +239,17 @@ ignore_errors = true
 ## Все вместе
 
 Типичный набор перед коммитом:
+
+```flow
+Правка кода | ты сохраняешь файл, редактор уже подчёркивает проблемы
+ruff check --fix | линтер находит ошибки и чинит простые из них
+ruff format | код приводится к единому стилю
+mypy | аннотации сверяются с использованием
+pytest | тесты проверяют поведение
+Коммит | всё зелёное, можно коммитить (то же самое повторит CI)
+```
+
+Те же шаги командами:
 
 ```bash static
 uv run ruff check . --fix
@@ -270,6 +300,26 @@ def find_long_lines(source, max_len=88):
     return [n for n, line in enumerate(source.splitlines(), start=1) if len(line) > max_len]
 --- hint
 Пройди по `source.splitlines()` через `enumerate(..., start=1)` и собери номера строк, у которых `len(line) > max_len`.
+```
+
+```exercise bug
+# Замечания в неправильном порядке
+Функция `format_issues(issues)` получает список пар `(номер_строки, код)` и возвращает список строк `"<номер>: <КОД>"`, отсортированный по номеру строки (как по числу), а при равных номерах по коду. Одинаковые замечания (та же строка и тот же код) должны попасть в результат один раз. Сейчас порядок неверный, а дубли остаются. Найди ошибки.
+--- starter
+def format_issues(issues):
+    lines = [f"{n}: {code}" for n, code in issues]
+    return sorted(lines)
+--- tests
+assert format_issues([(10, "F401"), (2, "E501")]) == ["2: E501", "10: F401"], "Номера сортируются как числа: 2 раньше 10"
+assert format_issues([(3, "F401"), (3, "E501")]) == ["3: E501", "3: F401"], "При равных номерах — по коду"
+assert format_issues([(1, "E501"), (1, "E501"), (2, "F401")]) == ["1: E501", "2: F401"], "Дубликаты схлопываются"
+assert format_issues([]) == [], "Нет замечаний — пустой список"
+assert format_issues([(100, "D103"), (9, "D103"), (20, "D103")]) == ["9: D103", "20: D103", "100: D103"], "9, 20, 100 — по возрастанию"
+--- solution
+def format_issues(issues):
+    return [f"{n}: {code}" for n, code in sorted(set(issues))]
+--- hint
+Сортируй сами пары `(число, код)`, а в строки превращай уже после. Для удаления повторов подойдёт `set`.
 ```
 
 ```exercise

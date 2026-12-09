@@ -108,6 +108,20 @@ print(head.value, head.next)
 
 Функция **возвращает голову**, потому что она могла измениться.
 
+```predict
+class Node:
+    def __init__(self, value, next=None):
+        self.value = value
+        self.next = next
+
+head = Node(1, Node(2, Node(3)))
+second = head.next
+head.next = second.next
+print(head.value, head.next.value, second.next.value)
+--- explain
+Мы «перешагнули» через второй узел: теперь `head.next` — это узел `3`. Но сам удалённый узел `second` ничего не знает об удалении и по-прежнему указывает на `3`, поэтому третье число тоже `3`. Из списка он выпал только потому, что на него больше никто не ссылается.
+```
+
 ```quiz
 ? Сколько стоит получить 500-й элемент связного списка?
 - O(1), как в обычном списке
@@ -143,6 +157,21 @@ while prev:
 
 Это **O(n)** по времени и **O(1)** по памяти.
 
+```predict
+class Node:
+    def __init__(self, value, next=None):
+        self.value = value
+        self.next = next
+
+head = Node(1, Node(2, Node(3)))
+current = head
+current = current.next
+current.next = None
+print(head.value, head.next.value, head.next.next)
+--- explain
+`current = current.next` лишь переставляет переменную, `head` остаётся на первом узле. А вот `current.next = None` меняет сам узел `2`: он становится хвостом, и список укорачивается до `1 -> 2`. Поэтому `head.next.next` равно `None`.
+```
+
 ```tip
 В реальном коде для быстрой работы с обоими концами бери `collections.deque` — внутри у него связанные блоки. Свой связный список пишут, чтобы понять идею ссылок: на ней держатся деревья и графы.
 ```
@@ -153,6 +182,24 @@ while prev:
 + Мы потеряем ссылку на остаток списка
 - Python выбросит исключение сразу же
 > Единственный путь к следующим узлам лежал через `current.next`. Поэтому его сохраняют первым.
+```
+
+```order
+# Середина списка
+Собери программу, которая находит середину связного списка за один проход: быстрый указатель шагает вдвое быстрее медленного.
+--- lines
+class Node:
+    def __init__(self, value, next=None):
+        self.value = value
+        self.next = next
+head = Node(1, Node(2, Node(3, Node(4, Node(5)))))
+slow = fast = head
+while fast and fast.next:
+    slow = slow.next
+    fast = fast.next.next
+print(slow.value)
+--- explain
+Класс и список объявляем первыми, затем оба указателя ставим на голову. Пока быстрый может сделать два шага, медленный делает один. Когда быстрый дошёл до конца, медленный стоит посередине: здесь это `3`.
 ```
 
 ```exercise

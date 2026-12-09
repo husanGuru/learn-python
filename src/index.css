@@ -606,3 +606,52 @@ a.side-link:hover { background: var(--hover); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ── Predict the output ─────────────────────────────── */
+.predict .code { margin: 12px 0 0; }
+.predict-answer { display: grid; gap: 6px; margin-top: 14px; font-size: 0.86rem; color: var(--ink-3); }
+.predict-answer textarea {
+  width: 100%; resize: vertical; padding: 10px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2); background: var(--paper); color: var(--ink);
+  font: 0.9rem/1.5 var(--font-mono);
+}
+.predict-answer textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.predict-bar { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.predict-bar .spacer { flex: 1; }
+.predict-actual { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); }
+.predict-actual pre { margin: 4px 0 0; font: 0.88rem/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
+
+/* ── Parsons: order the lines ───────────────────────── */
+.order-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+.order-line {
+  display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 10px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper);
+  cursor: grab; min-width: 0;
+}
+.order-line:hover { border-color: var(--line-2); }
+.order-line.ok { cursor: default; border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: var(--ok-soft); }
+.order-line code { flex: 1; min-width: 0; white-space: pre; overflow-x: auto; font: 0.88rem/1.5 var(--font-mono); background: none; padding: 0; }
+.order-num { flex: none; width: 22px; font: 600 0.75rem var(--font-mono); color: var(--ink-3); text-align: right; }
+.order-btns { display: flex; gap: 2px; flex: none; }
+.order-btns .btn-icon { width: 32px; height: 32px; min-height: 0; font-size: 0.95rem; }
+
+/* ── Error explanations ─────────────────────────────── */
+.output-help { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--warn-soft); font-family: var(--font-sans); }
+.output-help-title { display: block; font: 600 0.7rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--warn); margin-bottom: 2px; }
+.output-help .prose { font-size: 0.92rem; line-height: 1.5; }
+.output-help .prose > :last-child { margin-bottom: 0; }
+
+/* ── Report a mistake / backups ─────────────────────── */
+.report { margin: 28px 0 0; text-align: center; font-size: 0.88rem; color: var(--ink-3); }
+.report a { color: var(--accent-ink); }
+.settings-note { margin-top: 12px; max-width: 60ch; }
+
+/* ── Flow diagram ───────────────────────────────────── */
+.flow { list-style: none; margin: 1.5em 0; padding: 0; display: grid; gap: 0; }
+.flow-step { position: relative; display: flex; gap: 14px; padding: 0 0 14px; }
+.flow-step:not(:last-child)::before { content: ''; position: absolute; left: 14px; top: 30px; bottom: 2px; width: 2px; background: var(--accent-soft); }
+.flow-num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font: 600 0.8rem var(--font-mono); }
+.flow-body { flex: 1; min-width: 0; padding: 4px 14px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.flow-body strong { display: block; margin-bottom: 2px; }
+.flow-text { font-size: 0.94rem; color: var(--ink-2); }
+.flow-text > :last-child { margin-bottom: 0; }

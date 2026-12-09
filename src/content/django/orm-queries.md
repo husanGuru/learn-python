@@ -165,6 +165,22 @@ print("После повторных использований:", LazyQuery.exe
 
 После первого выполнения результат **кэшируется** внутри QuerySet, поэтому повторный перебор той же переменной базу не трогает. Но новый `filter()` создаст новый QuerySet и новый запрос.
 
+```predict
+calls = []
+class Q:
+    cache = None
+    def rows(self):
+        if self.cache is None:
+            calls.append("sql")
+            self.cache = [1, 2]
+        return self.cache
+a, b = Q(), Q()
+a.rows(); a.rows(); b.rows()
+print(calls)
+--- explain
+Кэш хранится в каждом объекте отдельно (присваивание `self.cache` создаёт атрибут экземпляра). `a` сходил в «базу» один раз, а повторный вызов взял кэш. Но `b` — другой QuerySet, и ему нужен свой запрос.
+```
+
 ```tip
 Хочешь посмотреть реальный SQL? Напиши `print(qs.query)` или в `manage.py shell` проверь `qs.explain()`. Для подсчёта используй `qs.count()`: он делает `SELECT COUNT(*)`, а не загружает все строки, как `len(qs)`.
 ```
@@ -423,6 +439,47 @@ class QS:
         return rows[0] if rows else None
 --- hint
 Храни не результат, а исходные данные + условия + порядок. Сортируй по полям с конца (устойчивая сортировка) — так несколько ключей работают правильно.
+```
+
+```exercise bug
+# Баг: filter портит исходный QuerySet
+Мини-QuerySet `QS` должен быть неизменяемым: `filter(**kw)` возвращает новый `QS` с отфильтрованными строками, а исходный остаётся прежним (так в Django, поэтому из одного `base` можно строить разные запросы). Сейчас после `base.filter(...)` сам `base` теряет строки. Исправь `filter`.
+--- starter
+class QS:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def filter(self, **kw):
+        self.rows = [r for r in self.rows if all(r[k] == v for k, v in kw.items())]
+        return self
+
+    def count(self):
+        return len(self.rows)
+--- tests
+data = [{"city": "М", "age": 1}, {"city": "П", "age": 2}, {"city": "П", "age": 3}]
+base = QS(data)
+spb = base.filter(city="П")
+msk = base.filter(city="М")
+assert spb.count() == 2, "В Петербурге два человека"
+assert msk.count() == 1, "В Москве один человек"
+assert base.count() == 3, "Исходный QS не должен меняться"
+assert spb is not base, "filter возвращает новый объект"
+assert spb.filter(age=3).count() == 1, "Цепочка filter работает"
+assert spb.count() == 2, "Промежуточный QS тоже не меняется"
+assert base.filter().count() == 3, "filter без условий оставляет всё"
+assert len(data) == 3, "Исходный список не изменён"
+--- solution
+class QS:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def filter(self, **kw):
+        return QS([r for r in self.rows if all(r[k] == v for k, v in kw.items())])
+
+    def count(self):
+        return len(self.rows)
+--- hint
+Не присваивай `self.rows`. Построй новый список и верни `QS(...)` с ним.
 ```
 
 ```exercise

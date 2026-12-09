@@ -144,6 +144,41 @@ print(r.area)
 Не пиши геттеры и сеттеры «на всякий случай». Начни с обычного атрибута. Когда понадобится проверка, замени его на `@property` — код снаружи (`obj.price`) не изменится.
 ```
 
+```predict
+class T:
+    def __init__(self):
+        self._v = 1
+
+    @property
+    def v(self):
+        return self._v * 2
+
+t = T()
+t._v = 5
+print(t.v)
+--- explain
+Свойство не хранит значение, а считает его при каждом обращении. Мы поменяли `_v`, и `t.v` сразу показал `10`.
+```
+
+```predict
+class P:
+    def __init__(self, x):
+        self.x = x
+
+    @property
+    def x(self):
+        return self._x
+
+    @x.setter
+    def x(self, value):
+        self._x = max(0, value)
+
+p = P(-5)
+print(p.x)
+--- explain
+Присваивание `self.x = x` в `__init__` тоже проходит через сеттер, поэтому отрицательное значение сразу обрезано до `0`.
+```
+
 ```quiz
 ? Что произойдёт при обращении `obj.__secret` снаружи класса, если в `__init__` написано `self.__secret = 1`?
 - Вернётся `1`
@@ -244,6 +279,56 @@ class Thermometer:
         self.celsius = (value - 32) * 5 / 9
 --- hint
 Храни температуру только в `self._celsius`. Сеттер `fahrenheit` пусть переводит значение и записывает в `self.celsius` — тогда проверка сработает сама.
+```
+
+```exercise bug
+# Цена с проверкой
+У `Product` цена не должна быть отрицательной. Но `Product(-5)` создаётся без ошибки, а цена `0` (бесплатный товар) почему-то не принимается. Найди две ошибки.
+--- starter
+class Product:
+    def __init__(self, price):
+        self._price = price
+
+    @property
+    def price(self):
+        return self._price
+
+    @price.setter
+    def price(self, value):
+        if value <= 0:
+            raise ValueError("Цена не может быть отрицательной")
+        self._price = value
+--- tests
+def fails(action):
+    try:
+        action()
+    except ValueError:
+        return True
+    return False
+assert fails(lambda: Product(-5)), "Product(-5) → ValueError: проверка работает и в __init__"
+p = Product(100)
+p.price = 10
+assert p.price == 10, "Присваивание 10 сохраняется"
+assert fails(lambda: setattr(p, "price", -1)), "price = -1 → ValueError"
+assert p.price == 10, "Неудачная запись не меняет цену"
+p.price = 0
+assert p.price == 0, "Ноль допустим"
+--- solution
+class Product:
+    def __init__(self, price):
+        self.price = price
+
+    @property
+    def price(self):
+        return self._price
+
+    @price.setter
+    def price(self, value):
+        if value < 0:
+            raise ValueError("Цена не может быть отрицательной")
+        self._price = value
+--- hint
+В `__init__` присваивай через `self.price`, чтобы сработал сеттер. А в самом сеттере проверь границу: ноль — не отрицательное число.
 ```
 
 ```exercise

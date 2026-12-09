@@ -64,7 +64,7 @@ print(slow_square(4))
 print(slow_square(5))
 ```
 
-Строка «Считаю для 4» появилась только один раз. Особенно ярко это видно на рекурсии: без кэша `fib(80)` считался бы миллионы лет, а с кэшем — мгновенно.
+Строка «Считаю для 4» появилась только один раз. Особенно ярко это видно на рекурсии: без кэша `fib(80)` считался бы десятки лет, а с кэшем — мгновенно.
 
 ```python
 from functools import lru_cache
@@ -127,6 +127,33 @@ print(greet.__doc__)
 
 ```tip
 Пиши `@wraps(func)` в каждом своём декораторе. Это одна строка, а отладка и справка `help()` остаются понятными.
+```
+
+```predict
+from functools import partial
+
+def sub(a, b):
+    return a - b
+
+p = partial(sub, 10)
+q = partial(sub, b=10)
+print(p(3), q(3))
+--- explain
+Позиционный аргумент встаёт **слева**: `p(3)` это `sub(10, 3) = 7`. Именованный `b=10` фиксирует второй параметр: `q(3)` это `sub(3, 10) = -7`.
+```
+
+```predict
+from functools import lru_cache
+
+@lru_cache
+def make():
+    return []
+
+a = make()
+a.append(1)
+print(make())
+--- explain
+Кэш хранит **сам объект**, а не его копию. Второй вызов вернул тот же список, который мы изменили, поэтому в нём уже есть `1`.
 ```
 
 ```quiz
@@ -207,6 +234,36 @@ def twice(func):
     return wrapper
 --- hint
 Добавь `@wraps(func)` над `wrapper`, а в параметрах и вызовах используй `*args, **kwargs`.
+```
+
+```exercise bug
+# Фабрика степеней
+`make_power(exp)` должна вернуть функцию, возводящую число в степень `exp`: `make_power(2)(5)` даёт `25`. Сейчас результат неверный. Найди ошибку.
+--- starter
+from functools import partial
+
+def power(base, exp):
+    return base ** exp
+
+def make_power(exp):
+    return partial(power, exp)
+--- tests
+square = make_power(2)
+cube = make_power(3)
+assert square(5) == 25, "make_power(2)(5) → 25"
+assert cube(2) == 8, "make_power(3)(2) → 8"
+assert make_power(0)(9) == 1, "Любое число в степени 0 равно 1"
+assert make_power(1)(7) == 7, "Степень 1 не меняет число"
+--- solution
+from functools import partial
+
+def power(base, exp):
+    return base ** exp
+
+def make_power(exp):
+    return partial(power, exp=exp)
+--- hint
+Позиционные аргументы `partial` подставляются слева, то есть в `base`. Нужно зафиксировать именно `exp`.
 ```
 
 ```exercise

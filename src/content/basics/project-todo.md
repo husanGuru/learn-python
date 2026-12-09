@@ -77,6 +77,14 @@ def add_task(tasks, title):
 `max((t["id"] for t in tasks), default=0) + 1` даёт новый `id` и работает на пустом списке. Не забудь проверку `if not title:` до создания словаря.
 ```
 
+```predict
+ids = [1, 2, 3]
+ids.remove(1)
+print(len(ids) + 1, max(ids) + 1)
+--- explain
+После удаления в списке `[2, 3]`. `len + 1` даёт `3`, а такой `id` уже занят. `max + 1` даёт `4`, свободный номер. Поэтому в `add_task` берут максимум.
+```
+
 ## Шаг 2. Выполнить и удалить
 
 Обе операции начинаются с поиска задачи по `id`. Если такой нет — это не катастрофа: вернём `False`, а вызывающий код решит, что с этим делать. Успех — `True`.
@@ -145,6 +153,43 @@ def remove_task(tasks, task_id):
 Не удаляй элементы из списка, пока идёшь по нему обычным `for task in tasks`: Python начнёт пропускать элементы. Здесь это безопасно только потому, что после удаления мы сразу выходим из функции через `return`.
 ```
 
+```exercise bug
+# Очистка выполненных
+Функция `clear_done(tasks)` должна удалить из списка `tasks` (на месте) все выполненные задачи и вернуть, сколько их было удалено. Сейчас она пропускает задачи, а счётчик показывает неверное число. Найди и исправь две ошибки.
+--- starter
+def clear_done(tasks):
+    removed = 0
+    for task in tasks:
+        if task["done"]:
+            tasks.remove(task)
+        removed += 1
+    return removed
+--- tests
+def mk(flags):
+    return [{"id": i, "title": "t", "done": d} for i, d in enumerate(flags, start=1)]
+tasks = mk([True, True, False, True])
+same = tasks
+n = clear_done(tasks)
+assert n == 3, f"Удалено должно быть 3 задачи, а функция вернула {n}"
+assert [t["id"] for t in tasks] == [3], "Должна остаться только невыполненная задача 3"
+assert tasks is same, "Список меняется на месте, а не заменяется новым"
+tasks = mk([False, False])
+assert clear_done(tasks) == 0 and len(tasks) == 2, "Нет выполненных — ничего не удаляется, результат 0"
+tasks = mk([True, True, True])
+assert clear_done(tasks) == 3 and tasks == [], "Все выполнены — список становится пустым"
+assert clear_done([]) == 0, "Пустой список — 0"
+--- solution
+def clear_done(tasks):
+    removed = 0
+    for task in list(tasks):
+        if task["done"]:
+            tasks.remove(task)
+            removed += 1
+    return removed
+--- hint
+Нельзя менять список, по которому идёшь циклом: иди по копии `list(tasks)`. А `removed += 1` должно выполняться только внутри `if`.
+```
+
 ## Шаг 3. Список с фильтром
 
 Нам нужно уметь показывать все задачи, только невыполненные (`"active"`) или только выполненные (`"done"`). Функция `list_tasks(tasks, status="all")` вернёт **новый** список подходящих задач. Неизвестный статус — ошибка программиста, значит `ValueError`.
@@ -197,6 +242,17 @@ def list_tasks(tasks, status="all"):
 Для каждого статуса свой `return`, а в конце — `raise ValueError(...)`. Для `"all"` верни копию: `list(tasks)`.
 ```
 
+```predict
+tasks = [{"id": 1, "done": False}]
+same = tasks
+copy = list(tasks)
+copy.append({"id": 2, "done": False})
+same[0]["done"] = True
+print(len(tasks), len(copy), copy[0]["done"])
+--- explain
+`same` — второе имя того же списка, `copy` — новый список (длина 2, а у `tasks` по-прежнему 1). Но внутри лежат те же словари: изменение через `same[0]` видно и в `copy[0]`. `list()` делает «поверхностную» копию.
+```
+
 ```quiz
 ? Почему в `list_tasks` для статуса `"all"` лучше вернуть `list(tasks)`, а не сам `tasks`?
 - Так работает быстрее
@@ -235,7 +291,7 @@ print(loaded == tasks)
 
 Что важно знать:
 
-- `ensure_ascii=False` оставляет русские буквы читаемыми (иначе они превратятся в `к...`);
+- `ensure_ascii=False` оставляет русские буквы читаемыми (иначе они превратятся в последовательности вида `\u043a`);
 - `indent=2` делает файл красивым и удобным для глаз;
 - `True`/`False`/`None` превращаются в `true`/`false`/`null` и возвращаются обратно;
 - кортежи станут списками, а нестроковые ключи словарей — строками.

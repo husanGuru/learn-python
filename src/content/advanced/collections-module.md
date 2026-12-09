@@ -65,6 +65,16 @@ print(dict(total))
 Даже простое чтение `d["нет такого"]` у `defaultdict` **создаёт** этот ключ. Чтобы только проверить, используй `in` или `d.get()`.
 ```
 
+```predict
+from collections import defaultdict
+
+d = defaultdict(int)
+d["x"]
+print(len(d), "y" in d)
+--- explain
+Даже простое чтение `d["x"]` создало ключ со значением `0`, поэтому длина `1`. Ключа `"y"` никто не трогал, и в словаре его нет.
+```
+
 ## deque: очередь с двумя концами
 
 `list.pop(0)` медленный: все элементы сдвигаются на одну позицию. `deque` (читается «дек») быстро добавляет и удаляет с **обоих** концов.
@@ -91,6 +101,16 @@ for page in ["главная", "каталог", "товар", "корзина",
     history.append(page)
 
 print(list(history))
+```
+
+```predict
+from collections import deque
+
+dq = deque([1, 2, 3], maxlen=3)
+dq.appendleft(0)
+print(list(dq))
+--- explain
+Дек уже полон, поэтому при добавлении слева вытесняется элемент с **противоположного** конца. Тройка уходит, остаётся `[0, 1, 2]`.
 ```
 
 ## namedtuple: кортеж с именами
@@ -243,4 +263,45 @@ def serve(events):
     return served, list(queue)
 --- hint
 `event.split()` отделит команду от имени. Для начала очереди есть `appendleft`, а забрать первого — `popleft`.
+```
+
+```exercise bug
+# Найди баг: счётчик и окно
+`count_letters(text)` должна вернуть словарь «буква → сколько раз она встретилась». `last_n(items, n)` — последние `n` элементов в исходном порядке (если элементов меньше, все). Сейчас обе функции работают неправильно.
+--- starter
+from collections import defaultdict, deque
+
+def count_letters(text):
+    counts = defaultdict(list)
+    for ch in text:
+        counts[ch] += 1
+    return dict(counts)
+
+def last_n(items, n):
+    window = deque(maxlen=n)
+    for x in items:
+        window.appendleft(x)
+    return list(window)
+--- tests
+assert count_letters("aab") == {"a": 2, "b": 1}, "count_letters('aab') → {'a': 2, 'b': 1}"
+assert count_letters("") == {}, "Пустая строка → пустой словарь"
+assert last_n([1, 2, 3, 4, 5], 3) == [3, 4, 5], "Последние три в исходном порядке"
+assert last_n([1, 2], 5) == [1, 2], "Элементов меньше n — вернуть все"
+assert last_n([], 2) == [], "Пустой список → пустой список"
+--- solution
+from collections import defaultdict, deque
+
+def count_letters(text):
+    counts = defaultdict(int)
+    for ch in text:
+        counts[ch] += 1
+    return dict(counts)
+
+def last_n(items, n):
+    window = deque(maxlen=n)
+    for x in items:
+        window.append(x)
+    return list(window)
+--- hint
+Для подсчёта фабрика должна давать число, а не список. А добавлять в окно нужно в тот конец, откуда мы читаем «последние».
 ```

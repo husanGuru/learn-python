@@ -39,6 +39,14 @@ print(word)
 Частая ошибка новичков — вызвать `text.strip()` и ожидать, что `text` изменится. Не изменится! Пиши `text = text.strip()`.
 ```
 
+```predict
+s = "a-b-c"
+t = s.replace("-", "")
+print(s, t)
+--- explain
+`replace()` возвращает новую строку, а `s` остаётся прежней, ведь строки неизменяемы. Поэтому в выводе обе версии: `a-b-c abc`.
+```
+
 ## strip и replace
 
 Пользователи любят случайно ставить пробелы по краям. `strip()` их убирает (а ещё переносы строк и табуляции):
@@ -93,6 +101,13 @@ print("12a45".isdigit())
 ```
 
 `find()` возвращает позицию (счёт с нуля) или `-1`, если ничего не найдено. `startswith()`, `endswith()` и `isdigit()` отвечают `True` или `False`.
+
+```predict
+text = "banana"
+print(text.find("an"), text.count("an"), text.replace("an", ""))
+--- explain
+`"an"` впервые встречается с индекса `1`. Всего таких фрагментов два (`b`-`an`-`an`-`a`), а если удалить оба, останется `ba`.
+```
 
 ## Цепочки методов
 
@@ -182,6 +197,31 @@ line = "красный зелёный синий"
 print(", ".join(line.split()))
 --- hint
 `line.split()` даёт список слов, а `", ".join(...)` склеивает его с нужным разделителем.
+```
+
+```exercise bug
+# Команда без пробелов
+Команда пришла от пользователя в переменной `command`, возможно с пробелами по краям и в любом регистре. Программа должна печатать `True`, если после очистки команда равна `stop`, иначе `False`. Сейчас для `"  Stop  "` печатается `False`. Найди причину и исправь.
+--- starter
+command = "  Stop  "
+command.strip()
+command.lower()
+print(command == "stop")
+--- tests
+import re, io, contextlib
+def run(v):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        exec(re.sub(r"(?m)^command\s*=.*$", lambda m: f"command = {v!r}", _code, count=1), {})
+    return buf.getvalue().strip()
+for v, e in [("  Stop  ", "True"), ("STOP", "True"), ("go", "False"), (" stopp ", "False"), ("stop", "True")]:
+    assert run(v) == e, f"Для команды {v!r} должно быть выведено {e}"
+--- solution
+command = "  Stop  "
+command = command.strip().lower()
+print(command == "stop")
+--- hint
+Методы строк возвращают новую строку и не меняют старую. Результат нужно сохранить: `command = command.strip().lower()`.
 ```
 
 ```exercise

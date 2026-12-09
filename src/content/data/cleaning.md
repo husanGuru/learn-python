@@ -47,6 +47,18 @@ print(df["age"].fillna(df["age"].median()))
 
 Что выбрать, зависит от смысла. Строку без имени клиента можно выбросить. Пустой возраст часто заменяют медианой (серединным значением): она не искажается редкими очень большими числами. А замена на `0` испортит средний возраст.
 
+Проверь на обычных списках: чем отличается среднее по известным значениям от среднего после замены на `0`?
+
+```predict
+ages = [20, None, 40, None, 30]
+known = [a for a in ages if a is not None]
+print(sum(known) / len(known))
+filled = [a if a is not None else 0 for a in ages]
+print(sum(filled) / len(filled))
+--- explain
+Среднее по трём известным значениям — `90 / 3 = 30.0`. Если пустые места заменить нулями, в знаменателе окажутся все пять элементов: `90 / 5 = 18.0`. Нули притворяются настоящими возрастами и тянут среднее вниз. Метод `mean()` в pandas пропуски пропускает, как первая строка.
+```
+
 Эти методы возвращают **новый** объект. Чтобы изменение осталось, присвой его обратно:
 
 ```python
@@ -119,6 +131,23 @@ print(numbers.sum())
 Порядок имеет значение: сначала выровняй текст и типы, и только потом удаляй дубликаты. Иначе `"Аня "` и `"аня"` останутся разными записями.
 ```
 
+```predict
+emails = [" Anna@x.uz", "anna@x.uz "]
+print(len(dict.fromkeys(emails)))
+cleaned = [e.strip().lower() for e in emails]
+print(len(dict.fromkeys(cleaned)))
+--- explain
+`dict.fromkeys` оставляет по одной записи на каждое уникальное значение, как `drop_duplicates`. Сырые строки различаются пробелами и регистром, поэтому их две. После `strip()` и `lower()` обе превращаются в `anna@x.uz` и остаётся одна.
+```
+
+```flow
+Сырые данные | пропуски `NaN`, пробелы, числа текстом
+Текст и типы | `str.strip()`, `str.lower()`, `to_numeric(errors="coerce")`
+Пропуски | `dropna()` или `fillna()` — по смыслу столбца
+Дубликаты | `drop_duplicates()` уже на выровненных данных
+Проверка | `isna().sum()`, `describe()`, `value_counts()`
+```
+
 ```quiz
 ? Как посчитать пропуски в столбце `age`?
 - `(df["age"] == None).sum()`
@@ -141,6 +170,31 @@ print(numbers.sum())
 - Строки с пропусками удалены
 - Пропуски заменены нулями
 > Метод возвращает новую таблицу: нужно `df = df.dropna()`.
+```
+
+```exercise bug
+# Среднее вместо пропусков: найди баг
+Функция `fill_mean(values)` заменяет `None` в списке средним **известных** значений и возвращает новый список. Если известных значений нет совсем, список возвращается без изменений. Сейчас замена получается слишком маленькой, а на списке из одних `None` программа падает. Исправь функцию.
+--- starter
+def fill_mean(values):
+    known = [v for v in values if v is not None]
+    mean = sum(known) / len(values)
+    return [mean if v is None else v for v in values]
+--- tests
+assert fill_mean([10, None, 20]) == [10, 15, 20], "Среднее известных — 15"
+assert fill_mean([None, 4, None, 5]) == [4.5, 4, 4.5, 5], "Несколько пропусков"
+assert fill_mean([1, 2, 3]) == [1, 2, 3], "Без пропусков ничего не меняется"
+assert fill_mean([None, None]) == [None, None], "Известных значений нет — список не меняется"
+assert fill_mean([]) == [], "Пустой список"
+--- solution
+def fill_mean(values):
+    known = [v for v in values if v is not None]
+    if not known:
+        return list(values)
+    mean = sum(known) / len(known)
+    return [mean if v is None else v for v in values]
+--- hint
+Среднее делится на количество известных значений, а не всех. Отдельно обработай случай, когда `known` пуст.
 ```
 
 ```exercise

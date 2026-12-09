@@ -45,6 +45,15 @@ def book_list(request):
     return render(request, "shop/book_list.html", {"books": books, "title": "Каталог"})
 ```
 
+```flow
+View | собирает контекст: `{"books": books, "title": "Каталог"}`
+Загрузчик | `render` находит файл `shop/book_list.html` в `templates/`
+extends | подтягивается `base.html`, блоки страницы заменяют блоки базы
+Теги и фильтры | `for`, `if`, `url`, `static` и фильтры вычисляются по контексту
+Автоэкранирование | значения переменных проходят через защиту от XSS
+Ответ | готовый HTML уходит в `HttpResponse`
+```
+
 ## Мини-шаблонизатор: переменные
 
 Устроено всё это проще, чем кажется. Напишем крошечный шаблонизатор на `re`. Сначала подстановка `{{ name }}`:
@@ -103,6 +112,16 @@ import html
 
 user_input = "<script>alert('hack')</script>"
 print(html.escape(user_input))
+```
+
+```predict
+import re
+def render(tpl, ctx):
+    return re.sub(r"\{\{\s*(\w+)\s*\}\}", lambda m: str(ctx.get(m.group(1), "")), tpl)
+ctx = {"count": 0, "items": []}
+print("[" + render("{{ price }}", ctx) + "]", render("{{ count }}", ctx), bool(ctx["items"]))
+--- explain
+Неизвестная переменная `price` превращается в пустую строку, поэтому остаются только скобки. Число `0` — это значение, а не «нет значения», и выводится как `0`. Пустой список ложен, поэтому в шаблоне сработал бы `{% empty %}`.
 ```
 
 ## Теги: циклы и условия
@@ -224,6 +243,20 @@ print(extend(base, page))
 + `{% load static %}` и `<link href="{% static 'css/site.css' %}">`
 - `{% include 'css/site.css' %}`
 > Тег `static` учитывает настройку `STATIC_URL` и при деплое подставит правильный адрес, а жёстко вписанный путь сломается.
+```
+
+```order
+# Подстановка переменных
+Собери мини-шаблонизатор, который подставляет `{{ name }}` из контекста, и напечатай результат.
+--- lines
+import re
+def render(template, context):
+    def replace(m):
+        return str(context.get(m.group(1), ""))
+    return re.sub(r"\{\{\s*(\w+)\s*\}\}", replace, template)
+print(render("Привет, {{ name }}!", {"name": "Аня"}))
+--- explain
+Сначала импорт, затем функция: внутри неё вложенная `replace`, потом `re.sub`. Вызов `print` стоит последним, когда функция уже определена.
 ```
 
 ```exercise

@@ -158,6 +158,32 @@ number = int("abc")
 print("Эта строка не выполнится")
 ```
 
+```predict
+def f():
+    try:
+        return "try"
+    finally:
+        print("finally")
+
+print(f())
+--- explain
+`finally` выполняется всегда, даже если в `try` уже был `return`. Сначала печатается `finally`, а затем функция отдаёт `"try"`, и его печатает внешний `print`.
+```
+
+```predict
+for x in ["1", "a", "0"]:
+    try:
+        r = 10 // int(x)
+    except ValueError:
+        print("V")
+    except ZeroDivisionError:
+        print("Z")
+    else:
+        print(r)
+--- explain
+`"1"` даёт `10 // 1 = 10`, ошибки нет, срабатывает `else`. `int("a")` бросает `ValueError`, печатается `V`. Для `"0"` деление `10 // 0` — это `ZeroDivisionError`, печатается `Z`.
+```
+
 ```quiz
 ? Что выведет код?
 
@@ -205,6 +231,22 @@ def to_int(text):
         return None
 --- hint
 Внутри `try` сделай `return int(text)`, а в `except ValueError` верни `None`.
+```
+
+```order
+# Сумма с пропуском мусора
+Расставь строки так, чтобы программа сложила числа из списка строк, пропустив то, что числом не является, и напечатала сначала пропущенное, а затем сумму.
+--- lines
+data = ["5", "x", "7"]
+total = 0
+for item in data:
+    try:
+        total += int(item)
+    except ValueError:
+        print("пропуск", item)
+print(total)
+--- explain
+Внутри цикла опасное действие лежит в `try`, а `except` обрабатывает конкретную ошибку. Итог печатается после цикла.
 ```
 
 ```exercise

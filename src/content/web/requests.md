@@ -8,6 +8,19 @@ minutes: 15
 
 Обе ставятся через pip (`pip install requests httpx`). Из этого урока в сеть выйти не получится, поэтому код с настоящими запросами только показан, а запускать и тренироваться будем на фальшивом сервере.
 
+## Путь запроса
+
+Что происходит, когда скрипт вызывает `requests.get(...)`:
+
+```flow
+Скрипт | вызывает `requests.get(url, params=..., timeout=5)`
+requests | собирает URL с закодированными параметрами и заголовки
+Сеть | находит сервер по имени (DNS), открывает соединение, отправляет запрос
+Сервер | обрабатывает запрос и возвращает код, заголовки и тело
+Response | объект с `status_code`, `headers`, `text` и методом `json()`
+Скрипт | проверяет код (`raise_for_status()`) и разбирает данные
+```
+
 ## Первый запрос
 
 ```python static
@@ -71,6 +84,14 @@ params = {"q": "война и мир", "page": 2, "tags": ["a", "b"]}
 print(urlencode(params, doseq=True))
 ```
 
+```predict
+from urllib.parse import urlencode
+
+print(urlencode({"q": "a b", "ok": True, "page": None}))
+--- explain
+Пробел кодируется как `+`. `urlencode` не знает про «пустые» значения и просто превращает всё в строки: `True` в `"True"`, `None` в `"None"`. Поэтому параметры со значением `None` нужно убирать до вызова (в `requests` это делается автоматически, но в ручной сборке адреса надо помнить).
+```
+
 ## Ошибки: их два вида
 
 Первый вид: сервер ответил, но кодом `4xx` или `5xx`. Исключения при этом **не возникает**! Второй вид: ответа нет вовсе (нет сети, таймаут) — тогда вылетает исключение.
@@ -128,6 +149,18 @@ for attempt in range(1, 4):
         break
 ```
 
+```predict
+answers = [503, 404, 200]
+
+for attempt in range(1, 4):
+    status = answers.pop(0)
+    if status < 500:
+        break
+print(attempt, status)
+--- explain
+Первая попытка вернула `503` (временная ошибка, повторяем). Вторая вернула `404`: это меньше 500, значит, повторять нечего, и цикл прерывается. До `200` дело не дошло.
+```
+
 Повторяют только то, что может измениться само: обрывы связи и `5xx`. Ошибка `404` от повтора никуда не денется. В настоящих проектах между попытками ещё делают паузу, каждый раз всё длиннее.
 
 ## Сессии и httpx
@@ -178,6 +211,43 @@ asyncio.run(main())
 - `401 Unauthorized`
 + `503 Service Unavailable`
 > `503` — временная проблема сервера. А неверный запрос или токен от повтора не исправятся.
+```
+
+```exercise bug
+# Баг: слишком широкий except
+Функция `status_or_none(get, url)` вызывает `get(url)` и возвращает код ответа. Если связь оборвалась (`ConnectionError` или `TimeoutError`), она должна вернуть `None`. Но сейчас она прячет и настоящие ошибки программиста (например, опечатку, из-за которой возникает `KeyError`), и такие баги становятся невидимыми. Исправь: ловить нужно только сетевые ошибки.
+--- starter
+def status_or_none(get, url):
+    try:
+        return get(url)
+    except Exception:
+        return None
+--- tests
+def ok(url):
+    return 200
+def offline(url):
+    raise ConnectionError("нет сети")
+def slow(url):
+    raise TimeoutError("долго")
+def buggy(url):
+    return {}["нет такого ключа"]
+assert status_or_none(ok, "/a") == 200, "Успешный запрос возвращает код"
+assert status_or_none(offline, "/a") is None, "ConnectionError → None"
+assert status_or_none(slow, "/a") is None, "TimeoutError → None"
+try:
+    status_or_none(buggy, "/a")
+    hidden = True
+except KeyError:
+    hidden = False
+assert not hidden, "Ошибка программиста (KeyError) нельзя глотать: она должна выйти наружу"
+--- solution
+def status_or_none(get, url):
+    try:
+        return get(url)
+    except (ConnectionError, TimeoutError):
+        return None
+--- hint
+Вместо `except Exception` перечисли только те исключения, которые означают проблемы сети.
 ```
 
 ```exercise

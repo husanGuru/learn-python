@@ -137,6 +137,16 @@ print(settings.ALLOWED_HOSTS)
 
 Именно так устроен `django.conf.settings`: всё, что ты не задал, берётся из встроенных значений по умолчанию.
 
+```predict
+defaults = {"DEBUG": False, "LANG": "en"}
+user = {"LANG": "ru"}
+merged = {**defaults, **user}
+user["DEBUG"] = True
+print(merged["DEBUG"], merged["LANG"])
+--- explain
+`{**defaults, **user}` создаёт новый словарь в момент выполнения строки. Позже добавленный в `user` ключ `DEBUG` в `merged` не попадает, а `LANG` перекрыт пользовательским значением.
+```
+
 ```warn
 `SECRET_KEY` нельзя коммитить в публичный репозиторий, а в продакшне обязательно `DEBUG = False`. Секреты принято читать из переменных окружения.
 ```
@@ -322,6 +332,34 @@ def manage(argv, commands):
     return usage
 --- hint
 Сначала проверь длину `argv`, потом `name in commands`. Для подсказки перебери ключи словаря и сравни первые буквы.
+```
+
+```exercise bug
+# Баг: переменная окружения «0»
+Функция `env_bool(env, name, default=False)` читает булеву настройку из словаря окружения. Значения `"1"`, `"true"`, `"yes"`, `"on"` (в любом регистре) означают «включено», всё остальное, включая `"0"` и `"false"`, — «выключено». Если переменной нет или она пустая, возвращается `default`. Сейчас `DEBUG=0` почему-то включает режим отладки. Найди и исправь ошибку.
+--- starter
+def env_bool(env, name, default=False):
+    value = env.get(name)
+    if not value:
+        return default
+    return bool(value)
+--- tests
+assert env_bool({"D": "1"}, "D") is True, "'1' включает"
+assert env_bool({"D": "TRUE"}, "D") is True, "Регистр не важен"
+assert env_bool({"D": "0"}, "D") is False, "'0' выключает"
+assert env_bool({"D": "false"}, "D") is False, "'false' выключает"
+assert env_bool({}, "D") is False, "Нет переменной: default"
+assert env_bool({}, "D", default=True) is True, "Нет переменной: default=True"
+assert env_bool({"D": ""}, "D", default=True) is True, "Пустая строка: default"
+assert env_bool({"D": "off"}, "D", default=True) is False, "Явное 'off' важнее default"
+--- solution
+def env_bool(env, name, default=False):
+    value = env.get(name)
+    if not value:
+        return default
+    return value.lower() in {"1", "true", "yes", "on"}
+--- hint
+Любая непустая строка (даже `"0"`) в `bool()` даёт `True`. Сравни значение с набором допустимых «включающих» слов.
 ```
 
 ```exercise

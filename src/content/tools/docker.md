@@ -38,6 +38,14 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0"]
 # docker images            # какие образы есть
 ```
 
+```flow
+Dockerfile | текстовый рецепт: база, зависимости, код, команда запуска
+docker build | инструкции выполняются сверху вниз, каждая даёт слой (с кэшем)
+Образ | готовый неизменяемый «слепок» приложения: `myapp:1.0`
+docker run | из образа запускается контейнер, выполняется `CMD`
+Контейнер | работающее приложение, порты открыты через `-p`
+```
+
 ## Разбираем Dockerfile программой
 
 Dockerfile — простой текст, и его легко разобрать. Посчитаем инструкции:
@@ -101,6 +109,17 @@ for instr, state in build(good, {"main.py"}):
 print("Изменили requirements.txt:")
 for instr, state in build(good, {"requirements.txt"}):
     print(" ", state, instr)
+```
+
+```predict
+steps = [("FROM", []), ("COPY req", ["req.txt"]), ("RUN pip", []), ("COPY src", ["app.py"])]
+dirty = False
+for name, files in steps:
+    if "req.txt" in files:
+        dirty = True
+    print(name, "BUILD" if dirty else "cache")
+--- explain
+`FROM` стоит выше изменённого файла, поэтому берётся из кэша. `COPY req` читает `req.txt` и пересобирается, а флаг `dirty` включается навсегда: `RUN pip` и `COPY src` тоже пересобираются, хотя сами не менялись. Именно поэтому зависимости ставят до копирования кода.
 ```
 
 Видишь: правка кода не трогает долгую установку пакетов. Если бы мы сделали `COPY . .` **до** `pip install`, каждая правка `main.py` ставила бы все зависимости заново.
@@ -172,6 +191,14 @@ PORT=8000
 env = parse_env(env_text)
 print(env)
 print("Порт:", int(env["PORT"]) + 1)
+```
+
+```predict
+line = "URL=postgres://db/app?ssl=1"
+print(line.split("="))
+print(line.partition("="))
+--- explain
+`split("=")` режет по каждому знаку равенства и ломает значение: `['URL', 'postgres://db/app?ssl', '1']`. А `partition` делит только по первому и возвращает тройку: `('URL', '=', 'postgres://db/app?ssl=1')`. Поэтому `.env` разбирают через `partition`.
 ```
 
 ## docker compose
@@ -261,6 +288,32 @@ def instructions(text):
     return result
 --- hint
 Очисти строку `strip()`, пропусти пустые и комментарии, а имя инструкции — первое слово (`split()[0]`).
+```
+
+```exercise bug
+# Тег образа с портом реестра
+Функция `image_tag(image)` возвращает тег образа Docker: для `python:3.13-slim` это `3.13-slim`. Если тега нет, возвращается `"latest"`. Реестр может содержать порт: у `localhost:5000/app` тега нет, а у `localhost:5000/app:2.0` тег `2.0`. Сейчас для образов с портом ответ неверный. Найди ошибку.
+--- starter
+def image_tag(image):
+    if ":" in image:
+        return image.split(":")[1]
+    return "latest"
+--- tests
+assert image_tag("python:3.13-slim") == "3.13-slim", "Обычный тег"
+assert image_tag("python") == "latest", "Без тега — latest"
+assert image_tag("localhost:5000/app") == "latest", "Двоеточие в порту реестра — не тег"
+assert image_tag("localhost:5000/app:2.0") == "2.0", "Тег после порта реестра"
+assert image_tag("ghcr.io/user/app:v1") == "v1", "Образ с путём и тегом"
+assert image_tag("ghcr.io/user/app") == "latest", "Образ с путём без тега"
+assert image_tag("postgres:17") == "17", "Короткий тег"
+--- solution
+def image_tag(image):
+    name = image.rsplit("/", 1)[-1]
+    if ":" in name:
+        return name.split(":", 1)[1]
+    return "latest"
+--- hint
+Тег может стоять только в последней части имени, после последнего `/`. Сначала отдели её, а уже в ней ищи `:`.
 ```
 
 ```exercise

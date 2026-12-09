@@ -32,6 +32,14 @@ asyncio.run(main())                # всё займёт около 2 секун
 - `asyncio.run` запускает **цикл событий** (event loop), который переключает задачи.
 - `asyncio.gather` выполняет несколько корутин конкурентно.
 
+```flow
+Цикл событий | берёт из очереди готовую задачу
+Задача | выполняется до ближайшего `await`
+await | задача отдаёт управление и сообщает, чего ждёт
+Цикл событий | сразу берёт следующую готовую задачу
+Пробуждение | когда ожидание кончилось, задача снова встаёт в очередь
+```
+
 ```info
 В браузере уже крутится свой цикл событий, поэтому `asyncio.run` здесь не запустить. Код с `asyncio` попробуй на компьютере. А здесь мы напишем крошечный цикл событий сами — и заодно увидим, что никакой магии нет.
 ```
@@ -62,6 +70,21 @@ try:
     coro.send(None)
 except StopIteration as e:
     print("Результат:", e.value)
+```
+
+```predict
+async def hello():
+    print("внутри")
+    return 1
+
+c = hello()
+print("создали")
+try:
+    c.send(None)
+except StopIteration as e:
+    print(e.value)
+--- explain
+Вызов `hello()` только создаёт корутину, поэтому «создали» печатается первым. Тело выполняется на `send(None)`, а результат `return` приходит в `StopIteration.value`.
 ```
 
 ## await вызывает другую корутину
@@ -123,6 +146,24 @@ except StopIteration:
 ```
 
 Настоящий `await asyncio.sleep(1)` делает то же самое, только ещё говорит циклу, когда его разбудить.
+
+```predict
+class Pause:
+    def __await__(self):
+        yield
+
+async def job(name):
+    print(name, "старт")
+    await Pause()
+    print(name, "финиш")
+
+a, b = job("A"), job("B")
+a.send(None)
+b.send(None)
+print("---")
+--- explain
+Каждая корутина дошла до `await Pause()` и вернула управление наружу, до «финиш» дело не дошло. Остальное напечатали бы следующие `send`, но мы их не делали.
+```
 
 ## Свой gather
 
@@ -344,4 +385,39 @@ def gather(coros):
     return results
 --- hint
 Заранее создай список результатов нужной длины и запоминай номер каждой корутины (`enumerate`). Крути `while`, пока есть незаконченные, делая каждой ровно один `send` за круг.
+```
+
+```exercise bug
+# Найди баг: забытый await
+Корутина `double(x)` удваивает число. Корутина `total(numbers)` должна вернуть сумму удвоенных чисел списка. Сейчас она падает с `TypeError`, а после исправления одной ошибки возвращает сумму только для первого числа. Найди обе.
+--- starter
+async def double(x):
+    return x * 2
+
+async def total(numbers):
+    s = 0
+    for n in numbers:
+        s += double(n)
+        return s
+--- tests
+def drive(coro):
+    try:
+        coro.send(None)
+    except StopIteration as e:
+        return e.value
+assert drive(total([1, 2, 3])) == 12, "total([1, 2, 3]) → 12"
+assert drive(total([5])) == 10, "Один элемент"
+assert drive(total([])) == 0, "Пустой список → 0"
+assert drive(total([-1, 1])) == 0, "Сумма с отрицательным"
+--- solution
+async def double(x):
+    return x * 2
+
+async def total(numbers):
+    s = 0
+    for n in numbers:
+        s += await double(n)
+    return s
+--- hint
+Корутину нужно дождаться словом `await`. А `return` должен стоять после цикла, а не внутри него.
 ```

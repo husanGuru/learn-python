@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Блог{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1rem; line-height: 1.5; }
+    nav { display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid #ccc; padding-bottom: .5rem; margin-bottom: 1rem; }
+    nav form { display: inline; margin: 0; }
+    nav .spacer { flex: 1; }
+    .meta { color: #666; font-size: .9rem; }
+    .errorlist { color: #b00020; padding-left: 1rem; }
+    article { margin-bottom: 1.5rem; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="{% url 'blog:post_list' %}"><strong>Блог</strong></a>
+    <span class="spacer"></span>
+    {# TODO (шаг 4): для гостя — ссылки «Войти» ({% url 'login' %}) и «Регистрация» ({% url 'signup' %}). #}
+    {# Для вошедшего — имя пользователя и форма method="post" на {% url 'logout' %} с {% csrf_token %} #}
+    {# и кнопкой «Выйти» (в Django выход работает только через POST). #}
+  </nav>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

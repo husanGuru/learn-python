@@ -78,6 +78,25 @@ Circle()
 
 Ошибка возникает сразу при создании объекта, а не через час работы программы.
 
+```predict
+from abc import ABC, abstractmethod
+
+class Base(ABC):
+    @abstractmethod
+    def run(self): ...
+
+class Half(Base):
+    pass
+
+try:
+    Half()
+except TypeError:
+    print("нельзя")
+print(issubclass(Half, Base))
+--- explain
+Сам класс `Half` объявляется без проблем и остаётся наследником `Base`, поэтому `issubclass` даёт `True`. А вот создать объект нельзя, пока `run` не реализован.
+```
+
 ## Протоколы: контракт без наследования
 
 ABC требует писать `class Square(Shape)`. А если класс чужой и менять его нельзя? Тогда поможет `typing.Protocol`: он описывает, **какие методы должны быть**, а наследоваться не нужно.
@@ -126,6 +145,23 @@ for thing in [Door(), "строка", 42]:
 
 ```warn
 `isinstance` с протоколом проверяет только **наличие** методов с нужными именами. Параметры и возвращаемые значения он не сравнивает.
+```
+
+```predict
+from typing import Protocol, runtime_checkable
+
+@runtime_checkable
+class Closable(Protocol):
+    def close(self):
+        ...
+
+class Odd:
+    def close(self, a, b, c):
+        return "странный close"
+
+print(isinstance(Odd(), Closable))
+--- explain
+`isinstance` смотрит только на **имена** методов. Что `close` принимает три лишних аргумента, протокол не проверяет, поэтому `True`.
 ```
 
 ## Готовые ABC в стандартной библиотеке
@@ -324,4 +360,53 @@ def broadcast(notifiers, user, text):
     return [n.send(user, text) for n in notifiers]
 --- hint
 Общая проверка живёт в `Notifier.send`, а наследники реализуют только `format`. Обрезать строку можно срезом.
+```
+
+```exercise bug
+# Найди баг: экспорт в CSV
+`Exporter` — абстрактный класс: `render(rows)` каждый наследник пишет сам, а `export(rows)` общий и бросает `ValueError` на пустом списке. `CsvExporter.render` превращает список строк-списков чисел в текст: `[[1, 2], [3, 4]]` → `"1,2\n3,4"`. Сейчас `Exporter()` создаётся без ошибки, а `CsvExporter().export(...)` падает. Найди и исправь обе ошибки.
+--- starter
+from abc import ABC, abstractmethod
+
+class Exporter(ABC):
+    def render(self, rows):
+        ...
+
+    def export(self, rows):
+        if not rows:
+            raise ValueError("нет данных")
+        return self.render(rows)
+
+class CsvExporter(Exporter):
+    def render(self, rows):
+        return "\n".join(",".join(row) for row in rows)
+--- tests
+assert CsvExporter().export([[1, 2], [3, 4]]) == "1,2\n3,4", "CSV из чисел собирается"
+assert CsvExporter().export([[5]]) == "5", "Одна ячейка"
+def fails(action, error):
+    try:
+        action()
+    except error:
+        return True
+    return False
+assert fails(lambda: Exporter(), TypeError), "Exporter() должен быть абстрактным"
+assert fails(lambda: CsvExporter().export([]), ValueError), "Пустой список → ValueError"
+--- solution
+from abc import ABC, abstractmethod
+
+class Exporter(ABC):
+    @abstractmethod
+    def render(self, rows):
+        ...
+
+    def export(self, rows):
+        if not rows:
+            raise ValueError("нет данных")
+        return self.render(rows)
+
+class CsvExporter(Exporter):
+    def render(self, rows):
+        return "\n".join(",".join(str(x) for x in row) for row in rows)
+--- hint
+Один баг — в базовом классе (чего-то не хватает над `render`), другой — в `join`: он принимает только строки.
 ```

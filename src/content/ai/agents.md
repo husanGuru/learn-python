@@ -50,7 +50,7 @@ if response.stop_reason == "tool_use":
             print(block.id, block.name, block.input)  # toolu_..., get_weather, {'city': 'Казань'}
 ```
 
-Когда модели нужен инструмент, `stop_reason` равен `"tool_use"`, а в `content` лежит блок с именем инструмента и аргументами. Ты выполняешь функцию и отправляешь результат следующим сообщением блоком `tool_result` с тем же `tool_use_id`. Дальше модель либо вызовет ещё инструмент, либо ответит текстом.
+Когда модели нужен инструмент, `stop_reason` равен `"tool_use"`, а в `content` лежит блок с именем инструмента и аргументами. Ты выполняешь функцию и отправляешь результат следующим сообщением (роль `user`) блоком `tool_result` с тем же `tool_use_id`; перед ним в историю нужно вернуть и сам ответ модели с блоком `tool_use`. Дальше модель либо вызовет ещё инструмент, либо ответит текстом.
 
 ```info
 Описание инструмента очень важно: именно по нему модель решает, когда его вызывать. Пиши, что функция делает, что принимает и что возвращает.
@@ -109,6 +109,14 @@ print(model([]))
 
 Теперь главное: цикл, который связывает модель и инструменты.
 
+```flow
+Задача | пользователь ставит цель, модель получает её и список инструментов
+Модель | думает и возвращает либо финальный ответ, либо вызов инструмента
+Инструмент | твой код выполняет функцию (ошибку превращает в текст)
+Результат | ответ инструмента добавляется в историю сообщений
+Проверка лимита | шагов больше `max_steps`? тогда стоп, иначе снова к модели
+```
+
 ```python
 def get_weather(city):
     return {"Москва": "5 градусов", "Казань": "2 градуса"}[city]
@@ -140,6 +148,15 @@ print(run_agent(model, TOOLS, "Сравни погоду в Москве и Ка
 ```
 
 Модель сначала запросила погоду в Москве, потом в Казани, увидела оба результата и сформулировала ответ. Каждый результат инструмента добавляется в историю, поэтому на следующем шаге модель его «видит».
+
+```predict
+messages = ["задача"]
+for step in range(3):
+    messages.append(f"результат {step + 1}")
+print(len(messages), step)
+--- explain
+Цикл выполняется три раза, поэтому к одному исходному сообщению добавляются ещё три: `4`. А переменная `step` после цикла хранит последнее значение счётчика, то есть `2` (счёт идёт с нуля). Поэтому в логах агента пишут `step + 1`.
+```
 
 ## Лимит шагов
 
@@ -181,6 +198,21 @@ print(call_tool(TOOLS, "get_weather", {"city": "Москва"}))
 print(call_tool(TOOLS, "get_weather", {"city": "Атлантида"}))
 print(call_tool(TOOLS, "get_time", {}))
 print(call_tool(TOOLS, "get_weather", {"town": "Москва"}))
+```
+
+```predict
+def call(tools, name, args):
+    try:
+        return str(tools[name](**args))
+    except Exception as e:
+        return f"Ошибка: {type(e).__name__}"
+
+tools = {"inc": lambda x: x + 1}
+print(call(tools, "inc", {"x": 1}))
+print(call(tools, "dec", {"x": 1}))
+print(call(tools, "inc", {"y": 1}))
+--- explain
+Успешный вызов даёт `2`. Несуществующий инструмент падает уже на `tools["dec"]`, это `KeyError`. А неверное имя аргумента `y` приводит к `TypeError` при вызове функции. Все три исхода агент превращает в обычный текст для модели.
 ```
 
 В настоящем API результат с ошибкой отправляют блоком `tool_result` с признаком `is_error: true`. Модель видит текст и может исправить аргументы.
@@ -237,6 +269,57 @@ def call_tool(tools, name, args):
     return tools[name](**args)
 --- hint
 Сначала проверь `name in tools`. Потом `tools[name](**args)` распакует словарь в именованные аргументы.
+```
+
+```exercise bug
+# Агент с лишним шагом
+Функция `run_agent(model, tools, task, max_steps=5)` должна вызывать модель не больше `max_steps` раз. Если ответ `final` — вернуть его текст, если `tool_call` — выполнить инструмент и добавить в историю `{"role": "tool", "content": <результат как строка>}`. При исчерпании лимита вернуть `"Лимит шагов исчерпан"`. Сейчас шагов выполняется на один больше, а в историю попадают не те данные. Найди ошибки.
+--- starter
+def run_agent(model, tools, task, max_steps=5):
+    messages = [{"role": "user", "content": task}]
+    steps = 0
+    while steps <= max_steps:
+        action = model(messages)
+        if action["type"] == "final":
+            return action["text"]
+        result = tools[action["name"]](**action["args"])
+        messages.append({"role": "tool", "content": result})
+        steps += 1
+    return "Лимит шагов исчерпан"
+--- tests
+calls = []
+def loop(messages):
+    calls.append(len(messages))
+    return {"type": "tool_call", "name": "double", "args": {"x": 21}}
+
+tools = {"double": lambda x: x * 2}
+assert run_agent(loop, tools, "x", max_steps=3) == "Лимит шагов исчерпан", "Бесконечная модель упирается в лимит"
+assert len(calls) == 3, "Модель вызывается ровно max_steps раз, а не на один больше"
+seen = []
+def once(messages):
+    seen.append(list(messages))
+    if len(messages) == 1:
+        return {"type": "tool_call", "name": "double", "args": {"x": 21}}
+    return {"type": "final", "text": "готово"}
+assert run_agent(once, tools, "удвой") == "готово", "Финальный текст возвращается"
+assert seen[1][-1] == {"role": "tool", "content": "42"}, "Результат инструмента записан как строка '42'"
+zero = []
+assert run_agent(lambda m: zero.append(1) or {"type": "final", "text": "ок"}, tools, "x", max_steps=0) == "Лимит шагов исчерпан", "При max_steps=0 модель не вызывается"
+assert zero == [], "При max_steps=0 вызовов нет"
+--- solution
+def run_agent(model, tools, task, max_steps=5):
+    messages = [{"role": "user", "content": task}]
+    steps = 0
+    while steps < max_steps:
+        action = model(messages)
+        if action["type"] == "final":
+            return action["text"]
+        result = tools[action["name"]](**action["args"])
+        messages.append({"role": "tool", "content": str(result)})
+        steps += 1
+    return "Лимит шагов исчерпан"
+--- hint
+Сравни условие цикла `steps <= max_steps` с тем, сколько раз оно выполнится при `max_steps = 3`. И вспомни, какого типа должно быть поле `content`.
 ```
 
 ```exercise

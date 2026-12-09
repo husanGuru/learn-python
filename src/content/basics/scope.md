@@ -167,6 +167,37 @@ print(total)
 print(sum([1, 2, 3]))
 ```
 
+```predict
+items = [1, 2]
+
+def add(v):
+    items.append(v)
+
+def rebind(v):
+    items = [v]
+
+add(3)
+rebind(9)
+print(items)
+--- explain
+`items.append(v)` не присваивает имя, а меняет существующий список, поэтому `global` не нужен: в списке теперь `[1, 2, 3]`. А `items = [v]` внутри `rebind` создаёт новую локальную переменную, глобальный список остаётся прежним.
+```
+
+```predict
+x = 1
+
+def outer():
+    x = 2
+    def inner():
+        return x
+    x = 3
+    return inner()
+
+print(outer(), x)
+--- explain
+`inner` ищет `x` в момент вызова, а не создания. К этому времени в `outer` у `x` уже значение `3`, поэтому `inner()` вернёт `3`. Глобальная `x` остаётся `1`.
+```
+
 ```quiz
 ? Что выведет код: `x = 5`, `def f(): x = 10`, `f()`, `print(x)`?
 + `5`
@@ -207,6 +238,23 @@ def increment(n):
     return n + 1
 --- hint
 Параметр `n` уже локальный: просто верни `n + 1`.
+```
+
+```order
+# Счётчик через замыкание
+Расставь строки так, чтобы программа напечатала `1 2`: функция `make_counter` возвращает вложенную функцию, которая помнит свой счёт.
+--- lines
+def make_counter():
+    count = 0
+    def step():
+        nonlocal count
+        count += 1
+        return count
+    return step
+c = make_counter()
+print(c(), c())
+--- explain
+Сначала внешняя функция с переменной `count`, внутри неё `step` с `nonlocal`, затем `return step`. Вызовы и печать — после определения функции.
 ```
 
 ```exercise

@@ -15,6 +15,20 @@ minutes: 16
 
 Мы будем работать с **SQLite** — маленькой базой, с которой Python дружит из коробки. Код подключения в примерах готовый, вникать в него пока не нужно: он создаёт таблицу в памяти и даёт функцию `show(запрос)`. Всё внимание — на строку запроса.
 
+## Как выполняется запрос
+
+Пишем `SELECT` первым, но база читает запрос в другом порядке:
+
+```flow
+Python | передаёт текст запроса: `db.execute("SELECT ...")`
+FROM | берёт таблицу целиком
+WHERE | оставляет только подходящие строки
+SELECT | выбирает нужные колонки
+ORDER BY | сортирует результат
+LIMIT | отрезает первые строки
+Результат | строки возвращаются в Python кортежами
+```
+
 ## SELECT: что достать
 
 `SELECT *` берёт все колонки, `FROM` говорит, из какой таблицы:
@@ -115,6 +129,17 @@ def show(sql):
 show("SELECT title FROM books WHERE (genre = 'роман' OR genre = 'фэнтези') AND price > 500")
 ```
 
+```predict
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("CREATE TABLE b (t TEXT, g TEXT, p INTEGER); INSERT INTO b VALUES ('A', 'роман', 100), ('B', 'фэнтези', 900), ('C', 'роман', 900), ('D', 'драма', 900);")
+print(db.execute("SELECT t FROM b WHERE g = 'роман' OR g = 'фэнтези' AND p > 500 ORDER BY t").fetchall())
+print(db.execute("SELECT t FROM b WHERE (g = 'роман' OR g = 'фэнтези') AND p > 500 ORDER BY t").fetchall())
+--- explain
+`AND` связывает сильнее, чем `OR`. Поэтому первое условие читается так: «роман, **или** (фэнтези и дороже 500)». Под него подходят `A`, `B` и `C`. Со скобками получается «(роман или фэнтези) и дороже 500»: остаются `B` и `C`. Книга `D` (драма) не проходит ни в одном случае.
+```
+
 Есть и удобные сокращения: `IN` (одно из списка), `BETWEEN` (диапазон, обе границы входят) и `LIKE` (поиск по шаблону, где `%` — любое количество символов):
 
 ```python
@@ -207,6 +232,17 @@ print("IS NULL:")
 show("SELECT title FROM books WHERE genre IS NULL")
 ```
 
+```predict
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("CREATE TABLE t (n INTEGER); INSERT INTO t VALUES (1), (2), (NULL), (4);")
+print(db.execute("SELECT n FROM t WHERE n != 2").fetchall())
+print(db.execute("SELECT n FROM t ORDER BY n").fetchall())
+--- explain
+Для строки с `NULL` условие `n != 2` не истинно и не ложно, а «неизвестно», и `WHERE` такие строки отбрасывает. Поэтому в первом результате только `1` и `4`. В `ORDER BY` `NULL` в SQLite считается меньше любого значения и идёт первым (в Python — `None`).
+```
+
 ```tip
 Читай запрос как фразу: «выбери названия из книг, где цена меньше 500, отсортируй по году». Если получилось сказать это по-русски, перевести на SQL уже несложно.
 ```
@@ -225,6 +261,23 @@ show("SELECT title FROM books WHERE genre IS NULL")
 - `SELECT * FROM books ORDER BY price DESC LIMIT 2`
 + `SELECT * FROM books ORDER BY price LIMIT 2`
 > `LIMIT` всегда стоит после `ORDER BY`, а сортировка по возрастанию идёт по умолчанию.
+```
+
+```order
+# Части запроса по порядку
+Собери программу. Строки внутри запроса стоят в перемешанном порядке: расставь их так, чтобы запрос был корректным и вернул самую дорогую из книг дешевле 800.
+--- lines
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("CREATE TABLE b (t TEXT, p INTEGER); INSERT INTO b VALUES ('A', 500), ('B', 700), ('C', 900);")
+query = """SELECT t, p
+FROM b
+WHERE p < 800
+ORDER BY p DESC
+LIMIT 1"""
+print(db.execute(query).fetchall())
+--- explain
+Порядок частей всегда один: `SELECT` → `FROM` → `WHERE` → `ORDER BY` → `LIMIT`. Результат: `[('B', 700)]`.
 ```
 
 ```exercise

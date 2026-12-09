@@ -207,6 +207,15 @@ class Migration(migrations.Migration):
     ]
 ```
 
+```flow
+models.py | меняешь класс модели: добавляешь поле `views`
+makemigrations | Django сравнивает модели с историей и пишет файл `0002_post_views.py`
+Git | файл миграции коммитится вместе с кодом
+migrate | выполняет непримёненные миграции по порядку
+django_migrations | в таблицу записывается, что `0002` применена
+База данных | схема совпадает с моделями
+```
+
 Миграции лежат в git вместе с кодом. Коллега скачал твой коммит, выполнил `migrate`, и его база пришла к той же схеме. Покажем идею на `sqlite3`: «миграции» — упорядоченный список SQL-шагов, и применяются только новые.
 
 ```python
@@ -255,6 +264,17 @@ class PostWithStr(Post):
 
 print(Post("Заметка", "Аня"))
 print(PostWithStr("Заметка", "Аня"))
+```
+
+```predict
+class Post:
+    tags = []
+
+a, b = Post(), Post()
+a.tags.append("x")
+print(b.tags, a.tags is b.tags)
+--- explain
+Список `tags` создан один раз на уровне класса и общий для всех объектов. Поэтому в Django изменяемые значения по умолчанию задают через вызываемый объект: `default=list`, а не `default=[]`.
 ```
 
 ```quiz
@@ -355,6 +375,21 @@ class Product:
         return text
 --- hint
 Проверки делай в `__init__` до присваивания атрибутов. `__str__` собирает строку и при необходимости добавляет хвост.
+```
+
+```order
+# Читаемая модель
+Собери класс с `__str__` и напечатай объект.
+--- lines
+class Post:
+    def __init__(self, title, author):
+        self.title = title
+        self.author = author
+    def __str__(self):
+        return f"{self.title} ({self.author})"
+print(Post("Заметка", "Аня"))
+--- explain
+`__init__` сохраняет данные, `__str__` описывает, как объект превращается в строку, а `print` вызывает его уже после определения класса.
 ```
 
 ```exercise

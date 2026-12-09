@@ -99,6 +99,21 @@ pay_log.info("а платежи — по-прежнему")
 Обычно пишут `logger = logging.getLogger(__name__)`: имя логгера само совпадёт с именем модуля. А `basicConfig` вызывают **один раз** — в точке входа программы, но не в библиотечном коде.
 ```
 
+```predict
+import logging
+import sys
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(message)s", stream=sys.stdout, force=True)
+logging.getLogger("app").setLevel(logging.INFO)
+log = logging.getLogger("app.db")
+log.info("b")
+logging.getLogger("app").setLevel(logging.ERROR)
+log.info("c")
+log.error("d")
+--- explain
+У `app.db` собственного уровня нет, он берёт уровень ближайшего предка. Пока у `app` стоял `INFO`, сообщение «b» прошло. После смены на `ERROR` «c» отбрасывается, а «d» проходит.
+```
+
 ## Обработчики и форматтеры
 
 Логгер принимает сообщение, **обработчик** (handler) решает, куда его отправить, а **форматтер** — как оно выглядит. Обработчиков может быть несколько: например, всё в консоль, а ошибки ещё и в файл.
@@ -126,6 +141,33 @@ logger.error("нет данных за март")
 ```
 
 Для записи в файл вместо `StreamHandler` берут `logging.FileHandler("app.log", encoding="utf-8")`.
+
+```flow
+Вызов | `logger.info("...")`
+Уровень логгера | сообщение ниже уровня отбрасывается
+Обработчики | каждый обработчик проверяет свой уровень
+Форматтер | собирает строку из полей `%(...)s`
+Вывод | консоль, файл или сеть. Затем сообщение уходит к обработчикам родителя
+```
+
+```predict
+import logging
+import sys
+
+logger = logging.getLogger("demo")
+logger.handlers.clear()
+logger.propagate = False
+logger.setLevel(logging.WARNING)
+
+handler = logging.StreamHandler(sys.stdout)
+handler.setLevel(logging.DEBUG)
+logger.addHandler(handler)
+
+logger.info("x")
+logger.warning("y")
+--- explain
+Сначала сообщение проверяет **логгер**: его уровень `WARNING` отсекает `info` ещё до обработчиков. Мягкий уровень обработчика (`DEBUG`) тут не помогает, напечатается только `y`.
+```
 
 ## Исключения в логах
 
@@ -339,4 +381,58 @@ def problems(lines, min_level="WARNING"):
     return counts
 --- hint
 Отдели уровень через `line.split(" ", 1)`, модуль — через `rest.split(":", 1)[0]`, а уровни сравнивай как числа.
+```
+
+```exercise bug
+# Найди баг: журнал входов
+`setup_logger(name)` возвращает логгер с уровнем `INFO` и **ровно одним** обработчиком, сколько бы раз её ни вызвали. `log_login(logger, user, ok)` пишет `INFO` при удачном входе и `ERROR` при неудачном. Сейчас обработчики множатся, `INFO` теряется, а уровни перепутаны.
+--- starter
+import logging
+
+def setup_logger(name):
+    logger = logging.getLogger(name)
+    logger.addHandler(logging.NullHandler())
+    return logger
+
+def log_login(logger, user, ok):
+    if ok:
+        logger.error("вход не удался: %s", user)
+    else:
+        logger.info("вход: %s", user)
+--- tests
+import logging
+a = setup_logger("auth-test")
+b = setup_logger("auth-test")
+assert a is b, "Это один и тот же логгер"
+assert len(a.handlers) == 1, "Обработчик ровно один, даже после двух вызовов"
+assert a.level == logging.INFO, "Уровень логгера — INFO"
+class Catch(logging.Handler):
+    def __init__(self):
+        super().__init__()
+        self.records = []
+    def emit(self, record):
+        self.records.append(record)
+c = Catch()
+a.addHandler(c)
+log_login(a, "anna", True)
+log_login(a, "bek", False)
+a.removeHandler(c)
+assert [(r.levelname, r.args[0]) for r in c.records] == [("INFO", "anna"), ("ERROR", "bek")], "Удачный вход — INFO, неудачный — ERROR"
+--- solution
+import logging
+
+def setup_logger(name):
+    logger = logging.getLogger(name)
+    logger.setLevel(logging.INFO)
+    if not logger.handlers:
+        logger.addHandler(logging.NullHandler())
+    return logger
+
+def log_login(logger, user, ok):
+    if ok:
+        logger.info("вход: %s", user)
+    else:
+        logger.error("вход не удался: %s", user)
+--- hint
+Перед добавлением обработчика проверь, нет ли уже обработчиков у логгера. Уровень задаётся через `setLevel`. А ветки `if ok` просто перепутаны.
 ```

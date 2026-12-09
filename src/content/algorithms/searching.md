@@ -68,6 +68,25 @@ while left <= right:
 print("Нашли:", found, "хотя 50 в списке есть:", 50 in unsorted)
 ```
 
+```predict
+def binary_search(items, target):
+    left, right = 0, len(items) - 1
+    while left <= right:
+        mid = (left + right) // 2
+        if items[mid] == target:
+            return mid
+        if items[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+    return -1
+
+data = [1, 9, 3, 4, 5]
+print(binary_search(data, 3), binary_search(data, 9))
+--- explain
+Список не отсортирован, и результат случаен. Тройку нашли сразу: `mid = 2`. А девятка стоит на индексе 1, но середина (`3`) заставила идти вправо, и поиск отбросил левую половину вместе с девяткой, так что вышло `-1`.
+```
+
 ```warn
 Бинарный поиск требует сортированных данных. Сортировать ради одного поиска невыгодно (O(n log n) против O(n)), а ради тысяч поисков — очень выгодно.
 ```
@@ -117,6 +136,16 @@ insort(scores, 10)
 print(scores)
 ```
 
+```predict
+from bisect import bisect_left, bisect_right
+
+data = [10, 20, 20, 30]
+print(bisect_left(data, 20), bisect_right(data, 20))
+print(bisect_left(data, 5), bisect_right(data, 99))
+--- explain
+Для `20`: слева от первой двадцатки стоит один элемент (позиция `1`), а после последней — три (позиция `3`). Значение меньше всех даёт позицию `0`, больше всех — `len(data)`, то есть `4`: за концом списка.
+```
+
 А ещё `bisect` удобен для шкал: по порогам сразу понятно, в какой диапазон попало число.
 
 ```python
@@ -144,6 +173,45 @@ for score in [30, 60, 89, 100]:
 - `2`
 + `3`
 > `bisect_right` указывает на позицию после всех элементов, равных 4.
+```
+
+```exercise bug
+# Баг в бинарном поиске
+Функция `contains(items, target)` должна сказать, есть ли `target` в отсортированном списке. Но на некоторых входах она возвращает `False`, хотя элемент есть. Найди и исправь ошибку в условии цикла.
+--- starter
+def contains(items, target):
+    left, right = 0, len(items) - 1
+    while left < right:
+        mid = (left + right) // 2
+        if items[mid] == target:
+            return True
+        if items[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+    return False
+--- tests
+assert contains([4], 4) is True, "Список из одного элемента: 4 там есть"
+assert contains([1, 3, 5, 7], 7) is True, "Последний элемент"
+assert contains([1, 3, 5, 7], 1) is True, "Первый элемент"
+assert contains([1, 3, 5, 7], 5) is True, "Элемент в середине"
+assert contains([1, 3, 5, 7], 4) is False, "Такого элемента нет"
+assert contains([], 1) is False, "Пустой список"
+assert contains([2, 4], 4) is True, "Два элемента, ищем второй"
+--- solution
+def contains(items, target):
+    left, right = 0, len(items) - 1
+    while left <= right:
+        mid = (left + right) // 2
+        if items[mid] == target:
+            return True
+        if items[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+    return False
+--- hint
+Когда границы сошлись (`left == right`), остался один непроверенный элемент. Должен ли цикл его проверить?
 ```
 
 ```exercise

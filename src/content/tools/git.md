@@ -25,6 +25,14 @@ git restore main.py         # отбросить правки в файле
 
 Хороший коммит — маленький и про одно дело, а сообщение отвечает на вопрос «что и зачем сделано».
 
+```flow
+Рабочая папка | правишь файлы, `git status` показывает изменения
+git add | выбранные правки попадают в индекс
+git commit | индекс превращается в коммит в локальной истории
+git push | коммиты уезжают в удалённый репозиторий на GitHub
+Pull Request | коллеги смотрят изменения и сливают ветку
+```
+
 ## Как git хранит историю
 
 Внутри git всё строится на трёх идеях. Содержимое хранится под **хешем** от этого содержимого. Коммит — это снимок плюс ссылка на **родителя**. Ветка — просто имя, указывающее на коммит. Смоделируем это на чистом Python:
@@ -111,7 +119,27 @@ print("main:   ", b)
 print("общий предок:", base)
 ```
 
+```predict
+branches = {"main": "c3"}
+branches["feature"] = branches["main"]
+branches["main"] = "c5"
+print(branches)
+--- explain
+Ветка — это всего лишь имя, которое хранит номер коммита. `feature` получила копию значения `"c3"`, а потом `main` перескочила на `"c5"`. Ветки больше не связаны: `{'main': 'c5', 'feature': 'c3'}`. Так и новый коммит в одной ветке не двигает другую.
+```
+
 Общий предок — основа для слияния. Если оба автора правили одни и те же строки, возникает **конфликт**, и git просит выбрать, какой вариант оставить.
+
+```predict
+files = {"a": "1"}
+snapshot = files
+files["a"] = "2"
+saved = dict(files)
+files["a"] = "3"
+print(snapshot["a"], saved["a"])
+--- explain
+`snapshot = files` не копирует словарь, а даёт второе имя тому же объекту, поэтому `snapshot["a"]` видит последнюю правку: `3`. А `dict(files)` делает независимую копию в момент вызова, и в ней осталось `2`. Коммит обязан хранить копию, иначе история меняется вместе с рабочей папкой.
+```
 
 ## Что показывает diff
 
@@ -237,6 +265,35 @@ def content_hash(text):
     return hashlib.sha1(header + data).hexdigest()
 --- hint
 Сначала `data = text.encode("utf-8")`. Заголовок: `b"blob " + str(len(data)).encode() + b"\0"`. Хешируй `заголовок + data` через `hashlib.sha1(...).hexdigest()`.
+```
+
+```exercise bug
+# История, которая меняется задним числом
+Функция `make_commit(history, message, files)` добавляет коммит в список `history` и возвращает его номер (с единицы). Каждый коммит хранит **полный снимок** файлов: файлы предыдущего коммита плюс переданные изменения. Старые коммиты менять нельзя, но сейчас правка нового коммита портит и прошлый. Найди ошибку.
+--- starter
+def make_commit(history, message, files):
+    snapshot = history[-1]["files"] if history else {}
+    snapshot.update(files)
+    history.append({"message": message, "files": snapshot})
+    return len(history)
+--- tests
+h = []
+assert make_commit(h, "init", {"a.py": "1"}) == 1, "Первый коммит получает номер 1"
+assert make_commit(h, "edit", {"a.py": "2", "b.py": "x"}) == 2, "Второй коммит получает номер 2"
+assert h[0]["files"] == {"a.py": "1"}, "Первый коммит остался прежним: a.py = 1 и нет b.py"
+assert h[1]["files"] == {"a.py": "2", "b.py": "x"}, "Второй коммит: новая версия a.py и b.py"
+assert make_commit(h, "only b", {"b.py": "y"}) == 3, "Третий коммит получает номер 3"
+assert h[2]["files"] == {"a.py": "2", "b.py": "y"}, "a.py унаследован от предыдущего коммита"
+assert h[1]["files"]["b.py"] == "x", "Второй коммит не изменился"
+assert h[0]["message"] == "init" and h[2]["message"] == "only b", "Сообщения сохранены"
+--- solution
+def make_commit(history, message, files):
+    snapshot = dict(history[-1]["files"]) if history else {}
+    snapshot.update(files)
+    history.append({"message": message, "files": snapshot})
+    return len(history)
+--- hint
+`snapshot` и `history[-1]["files"]` сейчас один и тот же словарь. Нужна независимая копия: `dict(...)`.
 ```
 
 ```exercise

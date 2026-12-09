@@ -12,11 +12,15 @@ API без хранилища забывает всё при перезапус�
 
 Запрос проходит такой путь:
 
-1. Клиент шлёт `POST /users`.
-2. FastAPI вызывает зависимость `get_db`, и та открывает сессию.
-3. Обработчик добавляет объект в сессию и делает `commit`.
-4. Зависимость после `yield` закрывает сессию.
-5. Клиент получает ответ.
+```flow
+Клиент | шлёт `POST /users` с JSON
+FastAPI | проверяет тело по `UserCreate`, при ошибке отвечает `422`
+get_db | зависимость открывает сессию SQLAlchemy и отдаёт её через `yield`
+Обработчик | создаёт `User`, делает `db.add(user)` и `db.commit()`
+SQL | сессия отправляет `INSERT` в базу данных
+После yield | сессия закрывается, даже если обработчик упал
+Ответ | `UserOut` превращается в JSON со статусом `201`
+```
 
 ## Модели SQLAlchemy 2.0
 
@@ -129,6 +133,18 @@ print(con.execute("SELECT name FROM users").fetchall())
 ```
 
 Вторая вставка нарушила `UNIQUE`, и откатилась вся пачка, включая невинного Бориса. Это и есть смысл транзакции: либо всё, либо ничего.
+
+```predict
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE t (x INTEGER)")
+con.execute("INSERT INTO t VALUES (1)")
+con.rollback()
+print(con.execute("SELECT COUNT(*) FROM t").fetchone()[0])
+--- explain
+Создание таблицы выполнилось сразу, а `INSERT` открыл транзакцию, которую никто не подтвердил через `commit()`. `rollback()` отменил вставку, поэтому строк `0`. Без `commit` изменения в базе не сохраняются.
+```
 
 ## Сессия как зависимость
 
@@ -423,6 +439,33 @@ def db_dependency(factory):
         con.close()
 --- hint
 Структура `try: yield con; con.commit()`, `except Exception: con.rollback(); raise`, `finally: con.close()`.
+```
+
+```exercise bug
+# Баг: SQL-инъекция
+Функция `find_users(con, name)` ищет пользователей по точному имени и возвращает список имён. Сейчас запрос собирается f-строкой, поэтому имя с кавычкой ломает запрос, а строка вида `x' OR '1'='1` возвращает всех пользователей. Исправь функцию: передавай значение параметром запроса.
+--- starter
+def find_users(con, name):
+    sql = f"SELECT name FROM users WHERE name = '{name}'"
+    return [row[0] for row in con.execute(sql).fetchall()]
+--- tests
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)")
+con.executemany("INSERT INTO users (name) VALUES (?)", [("Аня",), ("Борис",), ("O'Brien",)])
+assert find_users(con, "Аня") == ["Аня"], "Обычное имя находится"
+assert find_users(con, "Нет такого") == [], "Несуществующее имя: пустой список"
+assert find_users(con, "O'Brien") == ["O'Brien"], "Имя с апострофом не должно ломать запрос"
+assert find_users(con, "x' OR '1'='1") == [], "Инъекция не должна вернуть всех пользователей"
+assert find_users(con, "'; DROP TABLE users; --") == [], "Попытка удалить таблицу безвредна"
+assert con.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 3, "Таблица цела"
+assert find_users(con, "") == [], "Пустое имя: пустой список"
+--- solution
+def find_users(con, name):
+    rows = con.execute("SELECT name FROM users WHERE name = ?", (name,)).fetchall()
+    return [row[0] for row in rows]
+--- hint
+Поставь в запросе заполнитель `?`, а значение передай вторым аргументом `execute` в кортеже: `(name,)`.
 ```
 
 ```exercise

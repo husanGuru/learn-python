@@ -54,6 +54,16 @@ for name, pred in [("small", small), ("big", big)]:
 - `R² = 0` — не лучше, чем всегда говорить среднее;
 - `R² < 0` — хуже, чем среднее.
 
+```predict
+y = [2, 4, 6]
+ss_tot = sum((v - 4) ** 2 for v in y)
+for pred in ([4, 4, 4], [6, 4, 2]):
+    ss_res = sum((t - p) ** 2 for t, p in zip(y, pred))
+    print(1 - ss_res / ss_tot)
+--- explain
+Среднее `y` равно `4`, поэтому `ss_tot = 4 + 0 + 4 = 8`. Прогноз «всегда среднее» ошибается ровно на столько же, `ss_res = 8`, и R² равен `0.0`. Прогноз `[6, 4, 2]` перевёрнут: `ss_res = 16 + 0 + 16 = 32`, R² получается `1 - 32 / 8 = -3.0`, то есть модель хуже заглушки.
+```
+
 ```python
 y_true = [3.0, 5.0, 2.5, 7.0]
 y_pred = [2.5, 5.0, 4.0, 8.0]
@@ -112,6 +122,19 @@ precision = tp / (tp + fp)
 recall = tp / (tp + fn)
 f1 = 2 * precision * recall / (precision + recall)
 print(round(accuracy, 3), round(precision, 3), round(recall, 3), round(f1, 3))
+```
+
+Что будет, если модель называет «1» всем подряд? Посчитай precision и recall в уме:
+
+```predict
+y_true = [1, 0, 0, 0]
+y_pred = [1, 1, 1, 1]
+tp = sum(t == 1 and p == 1 for t, p in zip(y_true, y_pred))
+fp = sum(t == 0 and p == 1 for t, p in zip(y_true, y_pred))
+fn = sum(t == 1 and p == 0 for t, p in zip(y_true, y_pred))
+print(tp / (tp + fp), tp / (tp + fn))
+--- explain
+Единственная настоящая «1» найдена: `TP = 1`, пропусков нет: `FN = 0`, поэтому recall равен `1.0`. Зато три «ложные тревоги» (`FP = 3`) делают precision равным `1 / 4 = 0.25`. Высокий recall достигается ценой низкой precision, поэтому смотрят на обе метрики и на F1.
 ```
 
 ## Почему accuracy обманывает
@@ -179,6 +202,45 @@ print("f1       ", round(f1_score(y_true, y_pred), 3))
 + Модель не лучше, чем всегда предсказывать среднее
 - Все ответы неверны
 > R² сравнивает модель с константным прогнозом среднего. Ноль означает отсутствие выигрыша, а отрицательные значения — проигрыш.
+```
+
+```exercise bug
+# Перепутаны FP и FN: найди баг
+Функция `precision_recall(y_true, y_pred)` должна вернуть кортеж `(precision, recall)` для бинарной классификации (положительный класс — `1`). Если знаменатель равен нулю, метрика равна `0.0`. Сейчас ложные тревоги и пропуски считаются наоборот, а на данных без единиц программа падает с делением на ноль. Исправь функцию.
+--- starter
+def precision_recall(y_true, y_pred):
+    tp = fp = fn = 0
+    for t, p in zip(y_true, y_pred):
+        if p == 1 and t == 1:
+            tp += 1
+        elif p == 1 and t == 0:
+            fn += 1
+        elif p == 0 and t == 1:
+            fp += 1
+    precision = tp / (tp + fp)
+    recall = tp / (tp + fn)
+    return precision, recall
+--- tests
+assert precision_recall([1, 0, 0, 0], [1, 1, 1, 1]) == (0.25, 1.0), "Всем сказали «1»: precision 0.25, recall 1.0"
+assert precision_recall([1, 1, 1, 0], [1, 0, 0, 0]) == (1.0, 1 / 3), "Нашли один из трёх: precision 1.0, recall 1/3"
+assert precision_recall([1, 0, 1, 1, 0, 0, 1, 0, 0, 0], [1, 0, 0, 1, 1, 0, 1, 0, 0, 0]) == (0.75, 0.75), "Пример из урока"
+assert precision_recall([0, 0], [0, 0]) == (0.0, 0.0), "Единиц нет совсем: обе метрики 0.0"
+assert precision_recall([1, 1], [0, 0]) == (0.0, 0.0), "Ничего не нашли: обе метрики 0.0"
+--- solution
+def precision_recall(y_true, y_pred):
+    tp = fp = fn = 0
+    for t, p in zip(y_true, y_pred):
+        if p == 1 and t == 1:
+            tp += 1
+        elif p == 1 and t == 0:
+            fp += 1
+        elif p == 0 and t == 1:
+            fn += 1
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    return precision, recall
+--- hint
+Ложная тревога (FP) — предсказали `1`, а на деле `0`. Пропуск (FN) — наоборот. И перед делением проверь, что знаменатель не нулевой.
 ```
 
 ```exercise

@@ -155,6 +155,27 @@ print(mathh.sqrt(4))
 
 `ModuleNotFoundError` значит, что Python не нашёл такого модуля: опечатка в имени или пакет не установлен.
 
+```predict
+import math
+
+print(math.floor(-2.5), math.ceil(-2.5), int(-2.5))
+--- explain
+`floor` округляет вниз, к меньшему числу: `-3`. `ceil` — вверх: `-2`. А `int()` просто отбрасывает дробную часть (округляет к нулю): тоже `-2`.
+```
+
+```predict
+from math import pi
+
+print(round(pi, 2))
+pi = 3
+print(pi)
+
+import math
+print(round(math.pi, 2))
+--- explain
+`from math import pi` копирует имя в твою программу. Когда ты присвоил `pi = 3`, изменилось только это имя. Модуль `math` не тронут, и `math.pi` по-прежнему `3.14...`.
+```
+
 ```quiz
 ? Как вызвать `sqrt`, если написано `import math`?
 - `sqrt(9)`
@@ -198,6 +219,35 @@ def distance(x1, y1, x2, y2):
     return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
 --- hint
 Не забудь `import math` в начале. Формула: корень из суммы квадратов разностей координат.
+```
+
+```exercise bug
+# Забытый импорт
+Две функции должны работать с модулем `math`: `hyp(a, b)` — длина гипотенузы, `circle_len(r)` — длина окружности. Сейчас обе падают с `NameError`. Найди и исправь две ошибки, не меняя формулы.
+--- starter
+from math import sqrt
+
+def hyp(a, b):
+    return math.sqrt(a ** 2 + b ** 2)
+
+def circle_len(r):
+    return 2 * pi * r
+--- tests
+assert hyp(3, 4) == 5, "hyp(3, 4) → 5"
+assert hyp(0, 2) == 2, "hyp(0, 2) → 2"
+assert round(hyp(1, 1), 4) == 1.4142, "hyp(1, 1) ≈ 1.4142"
+assert round(circle_len(1), 4) == 6.2832, "circle_len(1) ≈ 6.2832"
+assert circle_len(0) == 0, "circle_len(0) → 0"
+--- solution
+import math
+
+def hyp(a, b):
+    return math.sqrt(a ** 2 + b ** 2)
+
+def circle_len(r):
+    return 2 * math.pi * r
+--- hint
+После `from math import sqrt` имени `math` в программе нет, и `pi` тоже. Проще всего написать `import math` и обращаться к `math.pi`.
 ```
 
 ```exercise

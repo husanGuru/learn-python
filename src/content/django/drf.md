@@ -92,6 +92,16 @@ print(bad.is_valid(), bad.errors)
 
 Это ровно та схема, которой пользуется DRF: `serializer.is_valid()`, затем `serializer.validated_data` или `serializer.errors`.
 
+```predict
+raw = {"title": "  Дюна ", "year": 1965, "is_admin": True}
+allowed = ("title", "year")
+validated = {k: raw[k] for k in allowed}
+validated["title"] = validated["title"].strip()
+print(validated, "is_admin" in validated)
+--- explain
+Сериализатор пропускает в `validated_data` только объявленные поля и очищает значения. Лишний ключ `is_admin` из запроса отбрасывается, поэтому работать надо с `validated_data`, а не с сырым `request.data`.
+```
+
 ```tip
 Пользователь прислал данные, значит, им нельзя доверять. Всегда прогоняй их через `is_valid()` и работай только с `validated_data`, а не с сырым `request.data`.
 ```
@@ -183,6 +193,15 @@ def make_routes(prefix):
 routes = make_routes("books")
 for (method, path), action in routes.items():
     print(f"{method:6} {path:15} -> {action}")
+```
+
+```flow
+Клиент | отправляет `POST /books/` с JSON и заголовком авторизации
+Router | выбирает `BookViewSet` и действие `create`
+Аутентификация и права | `permission_classes` решают: `401`, `403` или пропустить
+Сериализатор | `is_valid()` проверяет `request.data`, при ошибке ответ `400`
+ORM | `serializer.save()` создаёт запись в базе
+Response | JSON с созданным объектом и статусом `201`
 ```
 
 ```info
@@ -428,6 +447,45 @@ class BookViewSet:
         return {"status": 204, "data": None}
 --- hint
 Заведи в `__init__` словарь `self.items` и счётчик `self.next_id`. Счётчик увеличивай только при успешном создании, тогда удалённые id не повторятся.
+```
+
+```exercise bug
+# Баг: чужие заметки в списке
+В API заметок каждый пользователь должен видеть только свои заметки. `list_notes(notes, user)` возвращает заметки пользователя, а `get_note(notes, user, pk)` — одну заметку в виде `{"status": 200, "data": заметка}`. Если заметки нет или она принадлежит другому, нужно ответить `{"status": 404, "data": None}` (чужую заметку не выдают и не признают, что она есть). Сейчас функции отдают всё подряд. Исправь.
+--- starter
+def list_notes(notes, user):
+    return list(notes)
+
+def get_note(notes, user, pk):
+    for note in notes:
+        if note["id"] == pk:
+            return {"status": 200, "data": note}
+    return {"status": 404, "data": None}
+--- tests
+notes = [
+    {"id": 1, "owner": "anna", "text": "a1"},
+    {"id": 2, "owner": "boris", "text": "b1"},
+    {"id": 3, "owner": "anna", "text": "a2"},
+]
+assert [n["id"] for n in list_notes(notes, "anna")] == [1, 3], "Анна видит свои заметки"
+assert [n["id"] for n in list_notes(notes, "boris")] == [2], "Борис видит только свою"
+assert list_notes(notes, "vera") == [], "У Веры заметок нет"
+assert get_note(notes, "anna", 1) == {"status": 200, "data": notes[0]}, "Своя заметка доступна"
+assert get_note(notes, "anna", 2) == {"status": 404, "data": None}, "Чужая заметка: 404"
+assert get_note(notes, "boris", 1)["status"] == 404, "Борис не видит заметку Анны"
+assert get_note(notes, "anna", 99) == {"status": 404, "data": None}, "Несуществующая: 404"
+assert len(notes) == 3, "Исходный список не меняется"
+--- solution
+def list_notes(notes, user):
+    return [n for n in notes if n["owner"] == user]
+
+def get_note(notes, user, pk):
+    for note in notes:
+        if note["id"] == pk and note["owner"] == user:
+            return {"status": 200, "data": note}
+    return {"status": 404, "data": None}
+--- hint
+Фильтруй по владельцу в обеих функциях. В `get_note` условие найти заметку должно включать и `id`, и `owner`.
 ```
 
 ```exercise

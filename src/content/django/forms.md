@@ -40,6 +40,16 @@ def feedback(request):
     return render(request, "shop/feedback.html", {"form": form})
 ```
 
+```flow
+GET | пользователь открывает страницу, view отдаёт пустую `FeedbackForm()`
+Браузер | заполняет поля и отправляет `POST` вместе с `csrf_token`
+CSRF middleware | сверяет токен, без него отвечает `403`
+Form | `FeedbackForm(request.POST)` читает данные, `is_valid()` вызывает проверки полей, `clean_<поле>` и `clean()`
+Ошибки | при неудаче view снова рисует форму с `form.errors`
+Успех | view использует `cleaned_data` и делает `redirect`
+Браузер (GET) | открывает страницу «Спасибо», обновление не повторяет отправку
+```
+
 - `form.is_valid()` запускает проверку и возвращает `True` или `False`;
 - `form.cleaned_data` — словарь проверенных данных (появляется после `is_valid()`);
 - `form.errors` — словарь «поле → список сообщений об ошибках»;
@@ -177,6 +187,18 @@ for data in [
     print(f.is_valid(), f.cleaned_data.get("username"), f.errors)
 ```
 
+```predict
+class F:
+    def clean_name(self, v):
+        v = v.strip().title()
+
+cleaned = {}
+cleaned["name"] = F().clean_name("  аня ")
+print(cleaned)
+--- explain
+Метод очистил строку, но ничего не вернул, поэтому Python отдал `None`. В Django это значит, что в `cleaned_data` попадёт `None`: `clean_<поле>` обязан делать `return`.
+```
+
 ```info
 Порядок в Django такой: сначала проверяется тип поля, потом вызывается `clean_<поле>`, и только после всех полей запускается общий `clean()`. Поэтому в `clean()` нужно использовать `.get()`: поле, не прошедшее проверку, в `cleaned_data` уже не попадёт.
 ```
@@ -292,6 +314,22 @@ def clean_age(value):
     return age
 --- hint
 Оберни `int(value.strip())` в `try/except ValueError`, а границы проверь отдельными ранними `raise`.
+```
+
+```order
+# Жизненный цикл формы
+Собери view: на POST с непустым именем — редирект, на POST с пустым — форма с ошибкой, иначе — пустая форма.
+--- lines
+def feedback(method, data):
+    if method == "POST":
+        name = data.get("name", "").strip()
+        if name:
+            return "redirect"
+        return "form with errors"
+    return "empty form"
+print(feedback("POST", {"name": "Аня"}))
+--- explain
+Сначала проверяем метод. Внутри POST-ветки нужно сперва получить и очистить имя, и только затем проверить его. Ветка для GET идёт последней, а вызов `print` — после определения функции.
 ```
 
 ```exercise

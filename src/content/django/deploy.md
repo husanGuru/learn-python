@@ -59,6 +59,15 @@ print(load_settings({"DJANGO_SECRET_KEY": "x" * 50, "DJANGO_ALLOWED_HOSTS": "exa
 print(load_settings({"DJANGO_SECRET_KEY": "k", "DJANGO_DEBUG": "1"})["DEBUG"])
 ```
 
+```predict
+env = {"DJANGO_DEBUG": "True"}
+debug = env.get("DJANGO_DEBUG", "0") == "1"
+hosts = [h for h in "a.com,,b.com".split(",") if h]
+print(debug, hosts)
+--- explain
+Переменные окружения — всегда строки, а сравнение `"True" == "1"` ложно, поэтому `DEBUG` остался выключенным. Поэтому формат флагов («1», «true» или «yes») нужно оговорить заранее. Пустой элемент между запятыми отфильтрован условием `if h`.
+```
+
 Здесь вместо настоящего `os.environ` передан обычный словарь, так функцию легко тестировать. А вот и вариант с реальным окружением:
 
 ```python
@@ -85,7 +94,16 @@ STATIC_ROOT = BASE_DIR / "staticfiles"     # сюда collectstatic копиру
 
 ## gunicorn вместо runserver
 
-`runserver` не предназначен для нагрузки: он однопоточный и не проходит проверки безопасности. В продакшене Django запускают через WSGI-сервер, например **gunicorn**. Он держит несколько процессов-воркеров и обрабатывает запросы параллельно. Перед ним обычно стоит nginx: терминирует HTTPS, отдаёт статику и пересылает остальное в gunicorn.
+`runserver` не предназначен для нагрузки: это отладочный сервер без аудита безопасности и без управления воркерами. В продакшене Django запускают через WSGI-сервер, например **gunicorn**. Он держит несколько процессов-воркеров и обрабатывает запросы параллельно. Перед ним обычно стоит nginx: терминирует HTTPS, отдаёт статику и пересылает остальное в gunicorn.
+
+```flow
+Браузер | открывает `https://example.com/books/`
+nginx | терминирует HTTPS, сам отдаёт `/static/`, остальное проксирует
+gunicorn | один из воркеров принимает запрос и вызывает `config.wsgi:application`
+Django | middleware, `urls.py`, view и шаблон готовят ответ
+PostgreSQL | view через ORM читает данные, соединение берётся из настроек окружения
+Ответ | идёт обратно: Django → gunicorn → nginx → браузер
+```
 
 ```python static
 # Запуск приложения (файл config/wsgi.py создаёт startproject)
@@ -321,6 +339,22 @@ def check_deploy(settings):
     return problems
 --- hint
 Идём по проверкам в указанном порядке и добавляем код в список. Для отсутствующих ключей удобно `settings.get(ключ)` и значения по умолчанию через `or`.
+```
+
+```order
+# Разбор адреса базы
+Собери функцию, которая достаёт имя базы и хост из `DATABASE_URL`, и напечатай результат.
+--- lines
+from urllib.parse import urlparse
+def parse_database_url(url):
+    parts = urlparse(url)
+    return {
+        "NAME": parts.path.lstrip("/"),
+        "HOST": parts.hostname,
+    }
+print(parse_database_url("postgres://u:p@db.internal/appdb"))
+--- explain
+Импорт идёт первым, затем функция: сначала разбор адреса, потом словарь из его частей. Вызов с `print` ставится после определения.
 ```
 
 ```exercise

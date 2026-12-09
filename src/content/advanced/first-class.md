@@ -116,6 +116,29 @@ print(get_formatter("quiet")("ТИШЕ"))
 
 Запись `get_formatter("quiet")("ТИШЕ")` читается слева направо: первый вызов возвращает функцию, второй — вызывает её.
 
+```predict
+def f():
+    return 1
+
+g = f
+
+def f():
+    return 2
+
+print(g(), f())
+--- explain
+`g = f` связал `g` со **старой** функцией. Второй `def f` создал новую функцию и перепривязал только имя `f`.
+```
+
+```predict
+def make():
+    return len
+
+print(make()("abc"), make() is len)
+--- explain
+`make()` возвращает саму функцию `len`, поэтому её можно сразу вызвать: `len("abc")` даёт `3`. А `is` подтверждает, что это тот же объект.
+```
+
 ```quiz
 ? Есть `def f(): return 5`. Что окажется в `x` после `x = f`?
 - Число `5`
@@ -177,6 +200,31 @@ def calculate(a, symbol, b):
     return operations[symbol](a, b)
 --- hint
 Ключ словаря — знак, значение — `lambda x, y: ...`. Сначала отсей плохие случаи, потом вызови нужную функцию.
+```
+
+```exercise bug
+# Композиция функций
+`compose(f, g)` должна вернуть новую функцию `h`, где `h(x) = f(g(x))` (то есть сначала применяется `g`). Сейчас порядок перепутан, и функция даже не возвращается как надо. Найди ошибки.
+--- starter
+def compose(f, g):
+    def h(x):
+        return g(f(x))
+    return h()
+--- tests
+inc = lambda x: x + 1
+dbl = lambda x: x * 2
+h = compose(inc, dbl)
+assert callable(h), "compose возвращает функцию, а не результат"
+assert h(5) == 11, "compose(inc, dbl)(5) → inc(dbl(5)) = 11"
+assert compose(dbl, inc)(5) == 12, "compose(dbl, inc)(5) → dbl(inc(5)) = 12"
+assert compose(str.upper, str.strip)("  ок ") == "ОК", "Работает и со строковыми методами"
+--- solution
+def compose(f, g):
+    def h(x):
+        return f(g(x))
+    return h
+--- hint
+Две правки: внутри `h` сначала должна вызываться `g`, а `return h()` вызывает функцию сразу — верни её саму.
 ```
 
 ```exercise

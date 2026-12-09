@@ -71,6 +71,21 @@ for i, bucket in enumerate(table):
 > Коллизии неизбежны, и таблица умеет с ними жить — например, хранит в корзине несколько пар.
 ```
 
+```predict
+d = {}
+d[1] = "int"
+d[1.0] = "float"
+d[True] = "bool"
+print(len(d), d[1])
+
+e = {"a": 1, "b": 2, "c": 3}
+del e["a"]
+e["a"] = 9
+print(list(e))
+--- explain
+`1`, `1.0` и `True` равны и имеют одинаковый хеш, поэтому это один и тот же ключ: словарь хранит одну запись, значение которой перезаписано последним, `"bool"`. Порядок ключей — порядок вставки: удалённый и заново добавленный `"a"` оказывается в конце.
+```
+
 ## Что можно сделать ключом
 
 Ключом словаря или элементом множества может быть только **хешируемый** объект. Неизменяемые `int`, `str`, `tuple` (из хешируемых элементов) подходят, а `list`, `dict`, `set` — нет:
@@ -120,6 +135,51 @@ print(Point(3, 4) in points)
 - `"hello"`
 + `(1, [2, 3])`
 > Кортеж хешируем, только если хешируемы все его элементы. Список внутри всё портит.
+```
+
+```exercise bug
+# Баг: равные, но с разным хешем
+Товары считаются одинаковыми, если совпадает артикул `sku` (название может отличаться). В классе `Product` это записано в `__eq__`, но множество всё равно не считает такие товары одним. Исправь `__hash__`, чтобы он согласовывался с `__eq__`.
+--- starter
+class Product:
+    def __init__(self, sku, title):
+        self.sku = sku
+        self.title = title
+
+    def __eq__(self, other):
+        if not isinstance(other, Product):
+            return NotImplemented
+        return self.sku == other.sku
+
+    def __hash__(self):
+        return hash((self.sku, self.title))
+--- tests
+a = Product("A-1", "Чайник")
+b = Product("A-1", "Чайник электрический")
+c = Product("B-2", "Кружка")
+assert a == b, "Одинаковый артикул — равные товары"
+assert a != c, "Разные артикулы — разные товары"
+assert hash(a) == hash(b), "У равных объектов должен быть одинаковый хеш"
+assert len({a, b, c}) == 2, "В множестве два товара"
+assert b in {a}, "Поиск в множестве находит равный товар"
+stock = {a: 5}
+stock[b] = 7
+assert len(stock) == 1 and stock[a] == 7, "Ключ словаря с тем же артикулом перезаписывается"
+--- solution
+class Product:
+    def __init__(self, sku, title):
+        self.sku = sku
+        self.title = title
+
+    def __eq__(self, other):
+        if not isinstance(other, Product):
+            return NotImplemented
+        return self.sku == other.sku
+
+    def __hash__(self):
+        return hash(self.sku)
+--- hint
+В хеш должны входить только те поля, по которым объекты сравниваются в `__eq__`.
 ```
 
 ```exercise

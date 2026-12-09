@@ -8,9 +8,19 @@ import { Md } from '../components/Md'
 import { CodeRunner } from '../components/CodeRunner'
 import { Quiz } from '../components/Quiz'
 import { Exercise } from '../components/Exercise'
+import { Predict } from '../components/Predict'
+import { Order } from '../components/Order'
+import { Flow } from '../components/Flow'
 import { IconArrowLeft, IconArrowRight, IconCheck, IconLock, IconMenu } from '../components/icons'
 import { py } from '../py/runner'
 import { NotFound } from './NotFound'
+
+const REPO = 'https://github.com/husanGuru/learn-python'
+
+function reportUrl(id: string, title: string) {
+  const body = `Урок: ${title}\nАдрес: ${location.href}\nФайл: src/content/${id}.md\n\nЧто не так (опечатка, ошибка в коде, непонятное объяснение, задача не принимает верное решение):\n\n`
+  return `${REPO}/issues/new?${new URLSearchParams({ title: `Ошибка в уроке «${title}»`, body, labels: 'content' })}`
+}
 
 const calloutTitle = { tip: 'Совет', warn: 'Осторожно', info: 'Заметка', fact: 'Интересный факт' }
 
@@ -66,7 +76,7 @@ export function LessonPage() {
 function LessonBody({ id, lesson }: { id: string; lesson: ParsedLesson }) {
   const { meta, blocks } = lesson
   const ids = interactiveIds(blocks)
-  const keys = [...ids.quizzes, ...ids.exercises].map((k) => `${id}#${k}`)
+  const keys = [...ids.quizzes, ...ids.exercises, ...ids.predicts, ...ids.orders].map((k) => `${id}#${k}`)
   const solved = useProgress((s) => s.solved)
   const completed = useProgress((s) => !!s.completed[id])
   const completeLesson = useProgress((s) => s.completeLesson)
@@ -76,6 +86,10 @@ function LessonBody({ id, lesson }: { id: string; lesson: ParsedLesson }) {
 
   let q = 0
   let e = 0
+  let p = 0
+  let o = 0
+  const tasks = ids.exercises.length + ids.orders.length
+  const questions = ids.quizzes.length + ids.predicts.length
   return (
     <>
       <header className="lesson-head">
@@ -83,8 +97,8 @@ function LessonBody({ id, lesson }: { id: string; lesson: ParsedLesson }) {
         <div className="lesson-meta">
           {meta.minutes && <span>{meta.minutes} мин</span>}
           <span>+{meta.xp} XP</span>
-          {ids.exercises.length > 0 && <span>{ids.exercises.length} задач</span>}
-          {ids.quizzes.length > 0 && <span>{ids.quizzes.length} вопр.</span>}
+          {tasks > 0 && <span>{tasks} задач</span>}
+          {questions > 0 && <span>{questions} вопр.</span>}
           {completed && (
             <span className="badge-done">
               <IconCheck /> пройден
@@ -110,6 +124,12 @@ function LessonBody({ id, lesson }: { id: string; lesson: ParsedLesson }) {
             return <Quiz key={i} block={b} solvedKey={`${id}#q${q++}`} />
           case 'exercise':
             return <Exercise key={i} block={b} solvedKey={`${id}#e${e++}`} />
+          case 'predict':
+            return <Predict key={i} block={b} solvedKey={`${id}#p${p++}`} />
+          case 'flow':
+            return <Flow key={i} block={b} />
+          case 'order':
+            return <Order key={i} block={b} solvedKey={`${id}#o${o++}`} />
         }
       })}
 
@@ -161,6 +181,14 @@ function LessonBody({ id, lesson }: { id: string; lesson: ParsedLesson }) {
           </Link>
         )}
       </nav>
+
+      <p className="report">
+        Нашёл опечатку или ошибку?{' '}
+        <a href={reportUrl(id, meta.title)} target="_blank" rel="noreferrer">
+          Сообщи об этом на GitHub
+        </a>{' '}
+        — так урок станет лучше для всех.
+      </p>
     </>
   )
 }

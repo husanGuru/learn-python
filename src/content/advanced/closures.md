@@ -112,6 +112,35 @@ funcs = [lambda i=i: i for i in range(3)]
 print([f() for f in funcs])
 ```
 
+```predict
+x = "глобальный"
+
+def outer():
+    x = "внешний"
+    def inner():
+        return x
+    return inner
+
+f = outer()
+x = "изменён"
+print(f())
+--- explain
+`inner` замкнул переменную `x` из `outer`, а не глобальную. Глобальная `x` ему не важна, поэтому ответ — `внешний`.
+```
+
+```predict
+def make():
+    msg = "привет"
+    def say():
+        return msg
+    msg = "пока"
+    return say
+
+print(make()())
+--- explain
+Замыкание хранит **переменную**, а не её значение на момент создания функции. К моменту вызова `msg` уже `"пока"`.
+```
+
 ```quiz
 ? Что выведет код: `def f(): x = 10; return lambda y: x + y`, затем `print(f()(5))`?
 - `5`
@@ -177,6 +206,25 @@ def make_piggy_bank():
     return deposit
 --- hint
 Внутри `deposit` объяви `nonlocal total`, прежде чем менять баланс.
+```
+
+```exercise bug
+# Сумматоры
+`make_adders(n)` должна вернуть список из `n` функций: i-я функция прибавляет к числу `i` (то есть `adders[0](10) == 10`, `adders[2](10) == 12`). Сейчас все функции прибавляют одно и то же число. Исправь ошибку.
+--- starter
+def make_adders(n):
+    return [lambda x: x + i for i in range(n)]
+--- tests
+adders = make_adders(3)
+assert [f(10) for f in adders] == [10, 11, 12], "make_adders(3): прибавляют 0, 1, 2"
+assert make_adders(1)[0](5) == 5, "Единственная функция прибавляет 0"
+assert make_adders(0) == [], "n = 0 → пустой список"
+assert [f(0) for f in make_adders(5)] == [0, 1, 2, 3, 4], "Каждая функция помнит своё число"
+--- solution
+def make_adders(n):
+    return [lambda x, i=i: x + i for i in range(n)]
+--- hint
+Все лямбды смотрят на одну переменную `i`. Зафиксируй текущее значение, например через аргумент по умолчанию.
 ```
 
 ```exercise

@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Установить Python и зависимости
+        run: |
+          uv python install 3.13
+          uv sync
+      - name: Ruff
+        run: uv run ruff check .
+      - name: Тесты
+        run: uv run pytest

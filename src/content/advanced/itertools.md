@@ -98,6 +98,24 @@ for day, group in groupby(orders, key=lambda o: o[0]):
 
 «пн» встретился дважды, потому что последний заказ стоит отдельно. Если нужна одна группа на ключ, сначала отсортируй данные по тому же ключу.
 
+```predict
+from itertools import islice
+
+it = iter(range(10))
+print(list(islice(it, 3)))
+print(next(it))
+--- explain
+`islice` берёт элементы из итератора и они из него исчезают. После трёх взятых (`0, 1, 2`) следующий `next()` отдаёт `3`.
+```
+
+```predict
+from itertools import groupby
+
+print([key for key, _ in groupby("aabaa")])
+--- explain
+`groupby` склеивает только **соседние** одинаковые элементы: `aa`, `b`, `aa`. Буква `a` встречается в двух разных группах, поэтому ключей три: `['a', 'b', 'a']`.
+```
+
 ```quiz
 ? Что выведет `list(takewhile(lambda x: x < 3, [1, 2, 5, 1]))`?
 - `[1, 2, 1]`
@@ -185,6 +203,28 @@ def daily_totals(sales):
     return result
 --- hint
 Сначала `sorted(...)` по дню, потом `groupby` с тем же ключом. В каждой группе просуммируй суммы.
+```
+
+```exercise bug
+# Сжатие повторов
+Функция `compress(text)` сжимает подряд идущие одинаковые символы: `aaabcc` → `a3b1c2`. Сейчас она падает с ошибкой. Найди причину.
+--- starter
+from itertools import groupby
+
+def compress(text):
+    return "".join(f"{ch}{len(group)}" for ch, group in groupby(text))
+--- tests
+assert compress("aaabcc") == "a3b1c2", "compress('aaabcc') → 'a3b1c2'"
+assert compress("abc") == "a1b1c1", "Без повторов — везде единицы"
+assert compress("") == "", "Пустая строка → пустая строка"
+assert compress("aabaa") == "a2b1a2", "Разделённые группы считаются отдельно"
+--- solution
+from itertools import groupby
+
+def compress(text):
+    return "".join(f"{ch}{sum(1 for _ in group)}" for ch, group in groupby(text))
+--- hint
+`group` в `groupby` — это итератор, а не список, у него нет длины. Посчитай элементы другим способом.
 ```
 
 ```exercise

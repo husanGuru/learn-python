@@ -58,11 +58,40 @@ for (const id of files.sort()) {
   if (!meta.xp) warn('нет xp')
 
   // Unclosed/nested fences leak into markdown — catch them.
-  for (const b of blocks) if (b.kind === 'md' && /^```(python|quiz|exercise)/m.test(b.text)) err('незакрытый или вложенный ``` блок')
+  for (const b of blocks) if (b.kind === 'md' && /^```(python|quiz|exercise|predict|order|flow)/m.test(b.text)) err('незакрытый или вложенный ``` блок')
 
   let q = 0
   let e = 0
+  let pr = 0
+  let or = 0
   for (const b of blocks) {
+    if (b.kind === 'predict') {
+      pr++
+      const name = `«что выведет» ${pr}`
+      if (/\binput\s*\(/.test(b.code)) err(`${name}: нельзя использовать input()`)
+      if (usesPackages(b.code)) err(`${name}: только чистый Python, без внешних пакетов`)
+      const r = exec(b.code)
+      if (!r.ok) err(`${name}: код падает: ${r.error}`)
+      else if (!r.output.trim()) err(`${name}: программа ничего не печатает — угадывать нечего`)
+      else if (r.output.trim().split('\n').length > 8) warn(`${name}: вывод длиннее 8 строк — ученику будет тяжело набрать`)
+      if (/\b(random|time|datetime)\.|\bid\(|\bset\(|\bhash\(/.test(b.code)) err(`${name}: вывод не должен зависеть от случайности, времени, id()/hash() или порядка в set`)
+      if (!b.explain) warn(`${name}: нет --- explain`)
+    }
+    if (b.kind === 'flow') {
+      if (b.steps.length < 2) err('схема flow: нужно минимум 2 шага')
+      if (b.steps.length > 9) warn('схема flow: больше 9 шагов — разбей на две')
+    }
+    if (b.kind === 'order') {
+      or++
+      const name = `«собери программу» ${or} «${b.title}»`
+      if (b.lines.length < 3) err(`${name}: нужно минимум 3 строки`)
+      if (b.lines.length > 12) warn(`${name}: больше 12 строк — слишком длинно для перестановки`)
+      if (new Set(b.lines).size !== b.lines.length) warn(`${name}: есть одинаковые строки`)
+      if (!usesPackages(b.lines.join('\n'))) {
+        const r = exec(b.lines.join('\n'))
+        if (!r.ok) err(`${name}: собранная программа падает: ${r.error}`)
+      }
+    }
     if (b.kind === 'quiz') {
       q++
       const correct = b.options.filter((o) => o.correct).length
@@ -96,6 +125,30 @@ for (const id of files.sort()) {
     }
   }
 }
+
+// Cheat sheets: src/cheatsheets/<trackId>.md — runnable snippets must run.
+const csDir = join(root, 'src', 'cheatsheets')
+const trackIds = new Set(tracks.map((t) => t.id))
+let sheets = 0
+if (existsSync(csDir)) {
+  for (const f of readdirSync(csDir).filter((f) => f.endsWith('.md')).sort()) {
+    const tid = f.replace(/\.md$/, '')
+    const id = `cheatsheets/${tid}`
+    if (filter && !id.includes(filter)) continue
+    sheets++
+    if (!trackIds.has(tid)) errors.push(`${id}: нет трека с id «${tid}»`)
+    const { meta, blocks } = parseLesson(readFileSync(join(csDir, f), 'utf8'))
+    if (!meta.title || meta.title === 'Без названия') errors.push(`${id}: нет title`)
+    for (const b of blocks) {
+      if (b.kind === 'quiz' || b.kind === 'exercise' || b.kind === 'predict' || b.kind === 'order') errors.push(`${id}: в шпаргалке не должно быть заданий`)
+      if (b.kind === 'code' && b.mode === 'run' && !usesPackages(b.code) && !/\binput\s*\(/.test(b.code)) {
+        const r = exec(b.code)
+        if (b.expectError === r.ok) errors.push(`${id}: пример ${b.expectError ? 'помечен error, но не падает' : 'падает'}:\n${b.code}\n→ ${r.error}`)
+      }
+    }
+  }
+}
+if (sheets) console.log(`\nШпаргалок проверено: ${sheets}`)
 
 console.log(`\nПроверено уроков: ${lessons}, задач: ${exercisesCount}`)
 console.log(`Запланировано: ${planned.size}, написано: ${files.length} (${Math.round((files.length / planned.size) * 100)}%)`)

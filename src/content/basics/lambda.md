@@ -94,6 +94,21 @@ print(evens)
 На практике `map` и `filter` с лямбдами пишут редко: для этого в Python есть генераторы списков вроде `[n ** 2 for n in nums]`. Они короче и читаются лучше. Мы изучим их чуть позже, а пока знай, что `map`/`filter` встречаются в чужом коде. А вот `key=lambda ...` остаётся самым живым применением лямбд.
 ```
 
+```predict
+pairs = [(1, "b"), (2, "a"), (3, "b")]
+print(sorted(pairs, key=lambda p: p[1]))
+--- explain
+Сортировка идёт по второму элементу: сначала `"a"`, потом две пары с `"b"`. Сортировка в Python устойчивая: равные по ключу элементы остаются в исходном порядке, поэтому `(1, "b")` стоит перед `(3, "b")`.
+```
+
+```predict
+nums = [1, 2, 3, 4]
+print(max(nums, key=lambda n: -n))
+print(list(map(lambda n: n % 3, nums)))
+--- explain
+`max` с ключом `-n` ищет элемент с наибольшим `-n`, то есть наименьшее число: `1`. А `map` применяет `n % 3` к каждому: остатки `1, 2, 0, 1`.
+```
+
 ```quiz
 ? Что вернёт `(lambda x, y: x * y)(3, 4)`?
 - `7`
@@ -132,6 +147,39 @@ assert "lambda" in _code, "Нужно использовать lambda"
 square = lambda x: x ** 2
 --- hint
 Форма записи: `square = lambda x: ...`, после двоеточия идёт выражение с `x`.
+```
+
+```exercise bug
+# Топ-3 по цене
+Функция `top3(products)` должна вернуть **названия** трёх самых дорогих товаров, начиная с самого дорогого. Если товаров меньше трёх, вернуть сколько есть. Сейчас порядок получается неправильный. Найди и исправь две ошибки.
+--- starter
+def top3(products):
+    ordered = sorted(products, key=lambda p: p["name"])
+    names = []
+    for p in ordered[:3]:
+        names.append(p["name"])
+    return names
+--- tests
+shop = [
+    {"name": "Ручка", "price": 30},
+    {"name": "Тетрадь", "price": 120},
+    {"name": "Линейка", "price": 45},
+    {"name": "Блокнот", "price": 150},
+    {"name": "Ластик", "price": 10},
+]
+assert top3(shop) == ["Блокнот", "Тетрадь", "Линейка"], "Три самых дорогих: Блокнот, Тетрадь, Линейка"
+assert top3(shop[:2]) == ["Тетрадь", "Ручка"], "Товаров меньше трёх — вернуть оба, дорогой первым"
+assert top3([]) == [], "Пустой список — пустой результат"
+assert [p["name"] for p in shop][0] == "Ручка", "Исходный список менять нельзя"
+--- solution
+def top3(products):
+    ordered = sorted(products, key=lambda p: p["price"], reverse=True)
+    names = []
+    for p in ordered[:3]:
+        names.append(p["name"])
+    return names
+--- hint
+Сортировать нужно по цене (`p["price"]`), а не по названию, и по убыванию — добавь `reverse=True`.
 ```
 
 ```exercise

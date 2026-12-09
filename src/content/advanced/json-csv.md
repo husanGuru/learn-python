@@ -64,6 +64,15 @@ restored = json.loads(json.dumps(data, ensure_ascii=False))
 print(restored)
 ```
 
+```predict
+import json
+
+data = {"p": (1, 2), 3: None}
+print(json.loads(json.dumps(data)))
+--- explain
+В JSON нет кортежей, поэтому `(1, 2)` вернулся списком. Ключи объектов всегда строки, так что `3` стал `'3'`, а `None` прошёл через `null` и вернулся как `None`.
+```
+
 ## CSV: таблица в тексте
 
 CSV — строки таблицы, где ячейки разделены запятыми. Кажется, что хватит `split(",")`, но запятая может быть и внутри ячейки. Модуль `csv` это учитывает.
@@ -97,6 +106,15 @@ print("Итого:", total)
 
 ```warn
 CSV не хранит типы: каждая ячейка читается как **строка**. Без `int()` или `float()` выражение `"12" * 3` даст `"121212"`.
+```
+
+```predict
+import csv, io
+
+rows = list(csv.DictReader(io.StringIO("a,b\n1,2\n")))
+print(rows[0]["a"] + rows[0]["b"])
+--- explain
+CSV хранит только текст: обе ячейки читаются как строки `"1"` и `"2"`, и `+` склеивает их. Получается `12`, а не `3`.
 ```
 
 ## DictWriter: записываем таблицу
@@ -250,4 +268,18 @@ def report(text):
     return buffer.getvalue()
 --- hint
 Сначала собери список словарей и отсортируй его, потом запиши через `csv.DictWriter` в `io.StringIO` и верни `getvalue()`.
+```
+
+```order
+# Сумма из CSV
+Расставь строки: прочитай CSV-текст, сложи цены и напечатай итог.
+--- lines
+import csv, io
+text = "item,price\nчай,12\nкофе,40\n"
+total = 0
+for row in csv.DictReader(io.StringIO(text)):
+    total += int(row["price"])
+print(total)
+--- explain
+Сначала импорт и данные, потом переменная-накопитель, затем цикл по строкам (цену нужно превратить в `int`) и печать после цикла.
 ```

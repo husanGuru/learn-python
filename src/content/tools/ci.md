@@ -39,6 +39,14 @@ jobs:
 - `jobs` — **задания**; каждое идёт на своей чистой виртуальной машине (`runs-on`);
 - `steps` — **шаги** задания, выполняются по порядку: либо готовое действие `uses`, либо команда `run`.
 
+```flow
+git push | событие `push` или `pull_request` запускает воркфлоу
+checkout | `actions/checkout` скачивает код на чистую виртуальную машину
+Окружение | `setup-python` или `setup-uv` ставит Python и зависимости
+Проверки | `ruff check`, `mypy`, `pytest` идут по порядку и останавливаются на первой ошибке
+Результат | зелёная галочка разрешает слияние, красный крестик блокирует
+```
+
 Чтобы код попал в `main` только после зелёного CI, включают защиту ветки (branch protection) в настройках репозитория.
 
 ## Воркфлоу как словарь
@@ -81,7 +89,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -98,7 +106,7 @@ from itertools import product
 
 matrix = {
     "os": ["ubuntu-latest", "windows-latest"],
-    "python-version": ["3.11", "3.12", "3.13"],
+    "python-version": ["3.12", "3.13", "3.14"],
 }
 
 keys = list(matrix)
@@ -107,6 +115,15 @@ combos = [dict(zip(keys, values)) for values in product(*matrix.values())]
 print("Заданий будет:", len(combos))
 for c in combos:
     print(c["os"], "+ Python", c["python-version"])
+```
+
+```predict
+from itertools import product
+
+combos = list(product(["linux", "win"], ["3.12", "3.13"]))
+print(len(combos), combos[1])
+--- explain
+Две системы на две версии дают четыре сочетания. `product` меняет последний список быстрее всего: после `('linux', '3.12')` идёт `('linux', '3.13')`, а не `('win', '3.12')`. Поэтому `combos[1]` равен `('linux', '3.13')`.
 ```
 
 ```info
@@ -134,6 +151,19 @@ def run_steps(steps):
 steps = [("checkout", True), ("install", True), ("pytest", False), ("deploy", True)]
 for name, status in run_steps(steps):
     print(f"{name:10} {status}")
+```
+
+```predict
+failed = False
+steps = [("install", True, False), ("pytest", False, False), ("report", True, True), ("deploy", True, False)]
+for name, ok, always in steps:
+    if failed and not always:
+        print(name, "skipped")
+        continue
+    print(name, "passed" if ok else "failed")
+    failed = failed or not ok
+--- explain
+`install` проходит. `pytest` падает, и с этого момента `failed = True`. Шаг `report` помечен как «всегда» (`if: always()`), поэтому он выполняется и проходит. А `deploy` обычный, и его пропускают: `install passed`, `pytest failed`, `report passed`, `deploy skipped`.
 ```
 
 На практике шаг можно сделать «всегда выполняемым», например для выгрузки отчёта, через `if: always()`.
@@ -164,7 +194,7 @@ jobs:
 
 ## Секреты
 
-Токены и пароли нельзя писать в YAML. Их кладут в **Settings -> Secrets** репозитория и подставляют через `${{ secrets.NAME }}`. В логах GitHub автоматически маскирует их значения.
+Токены и пароли нельзя писать в YAML. Их кладут в **Settings → Secrets and variables → Actions** репозитория и подставляют через `${{ secrets.NAME }}`. В логах GitHub автоматически маскирует их значения.
 
 ```python static
       - name: Публикация на PyPI
@@ -261,6 +291,45 @@ def expand_matrix(matrix, exclude=()):
     return result
 --- hint
 `product(*matrix.values())` даёт кортежи значений, `dict(zip(keys, values))` собирает сочетание. Маска подходит, если `all(combo[k] == v ...)`.
+```
+
+```exercise bug
+# Шаги, которые всегда выполняются
+Функция `run_steps(steps)` получает список троек `(имя, успех, всегда)` и возвращает список пар `(имя, статус)`. Статус: `"passed"`, `"failed"` или `"skipped"`. После первого упавшего шага остальные пропускаются, кроме шагов с флагом `всегда` (аналог `if: always()`), они выполняются в любом случае. Сейчас пропускаются не те шаги, а после падения всё продолжает идти как ни в чём не бывало. Найди ошибки.
+--- starter
+def run_steps(steps):
+    results = []
+    failed = False
+    for name, ok, always in steps:
+        if failed or not always:
+            results.append((name, "skipped"))
+        elif ok:
+            results.append((name, "passed"))
+        else:
+            results.append((name, "failed"))
+    return results
+--- tests
+s = [("install", True, False), ("pytest", False, False), ("report", True, True), ("deploy", True, False)]
+assert run_steps(s) == [("install", "passed"), ("pytest", "failed"), ("report", "passed"), ("deploy", "skipped")], "После падения: always-шаг выполняется, обычный пропускается"
+assert run_steps([("a", True, False), ("b", True, False)]) == [("a", "passed"), ("b", "passed")], "Если всё хорошо, обычные шаги выполняются"
+assert run_steps([("a", False, False), ("b", True, False), ("c", True, False)]) == [("a", "failed"), ("b", "skipped"), ("c", "skipped")], "Все шаги после падения пропущены"
+assert run_steps([("a", False, True), ("b", True, False)]) == [("a", "failed"), ("b", "skipped")], "always-шаг тоже может упасть, и тогда дальше пропуск"
+assert run_steps([]) == [], "Нет шагов — пустой результат"
+--- solution
+def run_steps(steps):
+    results = []
+    failed = False
+    for name, ok, always in steps:
+        if failed and not always:
+            results.append((name, "skipped"))
+        elif ok:
+            results.append((name, "passed"))
+        else:
+            results.append((name, "failed"))
+            failed = True
+    return results
+--- hint
+Пропускать нужно, когда уже было падение И шаг не «всегда». И не забудь запомнить, что падение случилось.
 ```
 
 ```exercise

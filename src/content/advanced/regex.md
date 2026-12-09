@@ -79,6 +79,14 @@ import re
 re.search(r"\d+", "без цифр").group()
 ```
 
+```predict
+import re
+
+print(bool(re.match(r"\d+$", "42\n")), bool(re.fullmatch(r"\d+", "42\n")))
+--- explain
+`$` совпадает и перед завершающим переводом строки, поэтому `match` говорит `True`. А `fullmatch` требует, чтобы под шаблон подошла вся строка, включая `\n`, и возвращает `None`.
+```
+
 ## Группы
 
 Круглые скобки выделяют части совпадения, чтобы достать их по отдельности. Группам можно давать имена: `(?P<имя>...)`.
@@ -103,6 +111,15 @@ print(m["user"], "|", m["host"])
 import re
 
 print(re.findall(r"(\w+)=(\d+)", "w=100 h=50 depth=7"))
+```
+
+```predict
+import re
+
+print(re.findall(r"id=(\d+)", "id=5 id=17"))
+print(re.findall(r"id=\d+", "id=5 id=17"))
+--- explain
+Если в шаблоне есть группа, `findall` возвращает только её содержимое: `['5', '17']`. Без групп возвращается совпадение целиком.
 ```
 
 ## sub: замена по шаблону
@@ -256,4 +273,35 @@ def parse_log(lines):
     return result
 --- hint
 Используй именованные группы `(?P<date>...)`, а варианты уровня перечисли через `|`. У совпадения есть метод `groupdict()`.
+```
+
+```exercise bug
+# Найди баг: цена и теги
+`is_price(s)` проверяет цену вида `12.50`: цифры, точка, ровно две цифры, и ничего больше. `tags(html)` возвращает список всех тегов вида `<b>` и `</b>` из строки. Сейчас `is_price("12x50")` почему-то даёт `True`, а `tags` склеивает всё в один кусок. Исправь шаблоны.
+--- starter
+import re
+
+def is_price(s):
+    return re.match(r"\d+.\d\d", s) is not None
+
+def tags(html):
+    return re.findall(r"<.+>", html)
+--- tests
+assert is_price("12.50") is True, "12.50 — цена"
+assert is_price("0.99") is True, "0.99 — цена"
+assert is_price("12x50") is False, "Точка должна быть настоящей точкой"
+assert is_price("12.505") is False, "Лишняя цифра в конце"
+assert is_price("a12.50") is False, "Мусор в начале"
+assert tags("<b>жирный</b> и <i>курсив</i>") == ["<b>", "</b>", "<i>", "</i>"], "Каждый тег отдельно"
+assert tags("без тегов") == [], "Тегов нет"
+--- solution
+import re
+
+def is_price(s):
+    return re.fullmatch(r"\d+\.\d\d", s) is not None
+
+def tags(html):
+    return re.findall(r"<.+?>", html)
+--- hint
+Три проблемы в двух функциях: точку надо экранировать, проверять надо всю строку, а квантификатор должен быть ленивым.
 ```

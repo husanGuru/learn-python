@@ -35,6 +35,15 @@ print(double("ха"))  # «неправильный» тип, но ошибки 
 print(double.__annotations__)
 ```
 
+```predict
+def f(x: int) -> str:
+    return x
+
+print(f(5), type(f(5)).__name__)
+--- explain
+Аннотация `-> str` обещает строку, но Python её не проверяет: вернулось число `5` типа `int`. Такое несоответствие нашёл бы только mypy.
+```
+
 Проверяют типы отдельные программы — например, **mypy** или Pyright. Они читают код, не запуская его, и находят несостыковки заранее:
 
 ```python static
@@ -53,6 +62,15 @@ double("ха")
 
 ```info
 Чем больше проект, тем заметнее польза: переименовал поле или поменял тип результата — и инструмент сам покажет все места, которые сломались.
+```
+
+```predict
+def f(a: int, b: str = "x") -> bool:
+    return True
+
+print(list(f.__annotations__))
+--- explain
+Аннотации хранятся в словаре в порядке объявления: параметры по очереди, а результат лежит под ключом `return`.
 ```
 
 ## Коллекции
@@ -269,4 +287,34 @@ def stock_value(products: list[Product]) -> float:
     return sum(p["price"] * p["qty"] for p in products)
 --- hint
 `class Product(TypedDict):` и три строки вида `name: str`. Сумму удобно посчитать через `sum` и генератор.
+```
+
+```exercise bug
+# Найди баг: подписи не врут
+Подписи типов обещают: `last_item` возвращает последний элемент или `None` для пустого списка, а `average` — среднее как `float` (для пустого списка `0.0`). Сейчас `last_item([])` падает, а `average([1, 2])` возвращает не `1.5`. Исправь код, не меняя аннотаций.
+--- starter
+def last_item(items: list[int]) -> int | None:
+    return items[-1]
+
+def average(nums: list[int]) -> float:
+    return sum(nums) // len(nums)
+--- tests
+assert last_item([4, 5, 6]) == 6, "Последний элемент"
+assert last_item([0]) == 0, "Ноль — это тоже элемент, не None"
+assert last_item([]) is None, "Пустой список → None"
+assert average([1, 2]) == 1.5, "average([1, 2]) → 1.5"
+assert average([4, 6]) == 5.0 and isinstance(average([4, 6]), float), "Результат — float"
+assert average([]) == 0.0, "Пустой список → 0.0"
+--- solution
+def last_item(items: list[int]) -> int | None:
+    if not items:
+        return None
+    return items[-1]
+
+def average(nums: list[int]) -> float:
+    if not nums:
+        return 0.0
+    return sum(nums) / len(nums)
+--- hint
+Пустой список надо проверить заранее. А `//` — целочисленное деление, нужно обычное.
 ```

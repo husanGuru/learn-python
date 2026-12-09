@@ -144,6 +144,30 @@ print(p.read_text(encoding="utf-8"))
 print(p.suffix, p.stem)
 ```
 
+```predict
+with open("a.txt", "w", encoding="utf-8") as f:
+    f.write("раз")
+    f.write("два")
+
+with open("a.txt", encoding="utf-8") as f:
+    print(f.read())
+    print(f.read() == "")
+--- explain
+`write` не добавляет перенос строки, поэтому в файле одна строка `раздва`. После первого `read()` позиция чтения стоит в конце файла, и второй `read()` возвращает пустую строку: `True`.
+```
+
+```predict
+with open("b.txt", "w", encoding="utf-8") as f:
+    f.write("a\nb\n")
+with open("b.txt", "a", encoding="utf-8") as f:
+    f.write("c")
+with open("b.txt", encoding="utf-8") as f:
+    lines = f.readlines()
+print(len(lines), repr(lines[-1]))
+--- explain
+Режим `"a"` дописывает в конец и ничего не стирает: в файле `a\nb\nc`. Строк три. У последней нет `\n` на конце, потому что мы его не записывали.
+```
+
 ```quiz
 ? Что случится с содержимым файла, если открыть его в режиме `"w"` и ничего не записать?
 - Ничего, содержимое останется
@@ -188,6 +212,39 @@ def save_lines(path, lines):
             f.write(line + "\n")
 --- hint
 Открой файл через `with open(path, "w", encoding="utf-8") as f:` и в цикле вызывай `f.write(line + "\n")`.
+```
+
+```exercise bug
+# Сумма чисел из файла
+Функция `sum_file(path)` читает файл, где на каждой строке записано целое число, и возвращает их сумму. Пустые строки нужно пропускать, пустой файл даёт `0`. Сейчас функция падает. Найди и исправь две ошибки.
+--- starter
+def sum_file(path):
+    total = 0
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            total += line
+    return total
+--- tests
+with open("n1.txt", "w", encoding="utf-8") as f:
+    f.write("1\n2\n3\n")
+assert sum_file("n1.txt") == 6, "Сумма 1 + 2 + 3 равна 6"
+with open("n2.txt", "w", encoding="utf-8") as f:
+    f.write("5\n\n7\n  \n-2")
+assert sum_file("n2.txt") == 10, "Пустые строки пропускаются, последняя строка без \\n тоже считается"
+with open("n3.txt", "w", encoding="utf-8") as f:
+    f.write("")
+assert sum_file("n3.txt") == 0, "Пустой файл — 0"
+--- solution
+def sum_file(path):
+    total = 0
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                total += int(line)
+    return total
+--- hint
+Строка из файла — это текст, его нужно превратить в число через `int()`. А для пустой строки `int("")` падает: проверь `line.strip()` до преобразования.
 ```
 
 ```exercise

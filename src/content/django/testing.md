@@ -81,6 +81,20 @@ print(run_tests(ArticleTest))
 
 Каждый тест получает свежее состояние, как и в настоящем `TestCase`.
 
+```predict
+class T:
+    items = []
+    def setUp(self):
+        self.items.append(1)
+
+for _ in range(3):
+    t = T()
+    t.setUp()
+print(len(t.items))
+--- explain
+Список `items` создан один раз на уровне класса и общий для всех экземпляров, хотя `setUp` вызывается для каждого «теста». Изолированное состояние делают в `setUp` присваиванием `self.items = []`. Именно так тесты перестают влиять друг на друга.
+```
+
 ## Тест-клиент
 
 `self.client` — это «браузер без браузера»: он вызывает представление через весь стек Django (URL, middleware, шаблоны), но без сети. Можно делать `get`/`post`, входить пользователем и проверять ответ:
@@ -344,6 +358,21 @@ def run_tests(case):
     return results
 --- hint
 Перебирай `dir(case)`, отбирай имена с `test_` в начале. Внутри цикла создай `obj = case()`, а тест вызови в `try/except/finally`. Порядок `except`: сначала `AssertionError`, потом `Exception`.
+```
+
+```order
+# Тест представления без сети
+Собери тест: вызови представление с фейковым запросом, проверь статус и сообщи об успехе.
+--- lines
+from types import SimpleNamespace
+def article_list(request):
+    return {"status": 200}
+request = SimpleNamespace(method="GET")
+response = article_list(request)
+assert response["status"] == 200
+print("ok")
+--- explain
+Сначала импорт и представление, затем запрос, потом вызов, проверка ответа и только в конце сообщение об успехе.
 ```
 
 ```exercise

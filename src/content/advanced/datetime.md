@@ -60,6 +60,16 @@ print(start < new_year)
 
 Переходы через месяц и год считаются сами. У `timedelta` есть дни, недели, часы, минуты и секунды, но **нет месяцев и лет**: их длина непостоянна.
 
+```predict
+from datetime import date, timedelta
+
+d = date(2026, 1, 31) + timedelta(days=30)
+print(d)
+print(d - date(2026, 1, 31))
+--- explain
+Январь + 30 дней — это 2 марта (в феврале 28 дней). Разность двух дат печатается как `timedelta`: `30 days, 0:00:00`.
+```
+
 ## Дата в текст: strftime
 
 `strftime` (string **f**ormat time) превращает дату в строку по шаблону:
@@ -116,6 +126,17 @@ call = datetime(2026, 6, 1, 15, 0, tzinfo=tashkent)
 print(call)
 print(call.astimezone(moscow))
 print(call.astimezone(timezone.utc))
+```
+
+```predict
+from datetime import datetime, timezone, timedelta
+
+a = datetime(2026, 6, 1, 15, 0, tzinfo=timezone(timedelta(hours=5)))
+b = datetime(2026, 6, 1, 10, 0, tzinfo=timezone.utc)
+print(a == b)
+print(a - b)
+--- explain
+15:00 в поясе UTC+5 — это ровно 10:00 по UTC. Осведомлённые `datetime` сравниваются как моменты времени, поэтому равны, а разность нулевая: `0:00:00`.
 ```
 
 В настоящих проектах пояса берут по названию из модуля `zoneinfo` — он учитывает переход на летнее время:
@@ -259,4 +280,39 @@ def convert_time(text, from_offset, to_offset):
     return moment.astimezone(target).strftime(FORMAT)
 --- hint
 Разбери строку через `strptime`, «прикрепи» пояс методом `replace(tzinfo=...)`, переведи через `astimezone` и отформатируй `strftime`.
+```
+
+```exercise bug
+# Найди баг: возраст и выходные
+`age(birth, today)` возвращает полное число лет (день рождения в этом году мог ещё не наступить). `is_weekend(d)` — `True` для субботы и воскресенья. Сейчас возраст иногда завышен на год, а субботу функция выходным не считает.
+--- starter
+from datetime import date
+
+def age(birth, today):
+    return today.year - birth.year
+
+def is_weekend(d):
+    return d.weekday() > 5
+--- tests
+from datetime import date
+assert age(date(2000, 3, 15), date(2026, 3, 15)) == 26, "В день рождения исполняется 26"
+assert age(date(2000, 3, 15), date(2026, 3, 14)) == 25, "За день до дня рождения — ещё 25"
+assert age(date(2000, 12, 31), date(2026, 1, 1)) == 25, "Декабрьский именинник в январе"
+assert age(date(2026, 1, 1), date(2026, 1, 1)) == 0, "Новорождённому 0 лет"
+assert is_weekend(date(2026, 3, 14)) is True, "14 марта 2026 — суббота"
+assert is_weekend(date(2026, 3, 15)) is True, "15 марта 2026 — воскресенье"
+assert is_weekend(date(2026, 3, 16)) is False, "16 марта 2026 — понедельник"
+--- solution
+from datetime import date
+
+def age(birth, today):
+    years = today.year - birth.year
+    if (today.month, today.day) < (birth.month, birth.day):
+        years -= 1
+    return years
+
+def is_weekend(d):
+    return d.weekday() >= 5
+--- hint
+Из разности годов вычти единицу, если день рождения в этом году ещё впереди (сравни пары месяц-день). Суббота — это `weekday() == 5`.
 ```

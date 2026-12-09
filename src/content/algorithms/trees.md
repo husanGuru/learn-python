@@ -89,6 +89,22 @@ print(inorder(root))
 print(postorder(root))
 ```
 
+```predict
+class Node:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def inorder(n):
+    return [] if n is None else inorder(n.left) + [n.value] + inorder(n.right)
+
+root = Node(1, Node(2, None, Node(4)), Node(3))
+print(inorder(root))
+--- explain
+Симметричный обход: левое поддерево, узел, правое. Слева от корня поддерево с двойкой: у неё нет левого потомка, значит сначала идёт `2`, затем её правый потомок `4`. Потом корень `1` и, наконец, `3`.
+```
+
 Есть ещё обход **по уровням** — сверху вниз. Для него нужна очередь:
 
 ```python
@@ -158,6 +174,30 @@ print(inorder(root))
 
 Обрати внимание: симметричный обход BST выдаёт значения **по возрастанию**.
 
+```predict
+class Node:
+    def __init__(self, value):
+        self.value = value
+        self.left = None
+        self.right = None
+
+def insert(root, value):
+    if root is None:
+        return Node(value)
+    if value < root.value:
+        root.left = insert(root.left, value)
+    elif value > root.value:
+        root.right = insert(root.right, value)
+    return root
+
+root = None
+for x in [4, 2, 6, 2, 3, 1]:
+    root = insert(root, x)
+print(root.left.value, root.left.right.value, root.right.value)
+--- explain
+Корень — `4` (вставлен первым). Двойка меньше четырёх и уходит влево, шестёрка вправо. Вторая двойка равна уже имеющейся и игнорируется. Тройка: меньше `4`, больше `2` — становится правым потомком двойки. Значит, `root.left` — это `2`, его правый потомок — `3`, а `root.right` — `6`.
+```
+
 ```warn
 Скорость поиска зависит от высоты. В сбалансированном дереве это O(log n), но если вставлять уже отсортированные числа, дерево вытянется в цепочку и поиск станет O(n). Поэтому в библиотеках используют самобалансирующиеся деревья (AVL, красно-чёрные).
 ```
@@ -168,6 +208,54 @@ print(inorder(root))
 - 3
 + 4
 > Каждое новое число больше предыдущих и уходит вправо — получается цепочка из четырёх узлов.
+```
+
+```exercise bug
+# Баг: это точно BST?
+Функция `is_bst(node)` должна проверять, что дерево — двоичное дерево поиска: **всё** левое поддерево каждого узла меньше него, а всё правое больше (повторов нет). Сейчас она проверяет только непосредственных потомков и пропускает некоторые неправильные деревья. Исправь её.
+--- starter
+class Node:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def is_bst(node):
+    if node is None:
+        return True
+    if node.left is not None and node.left.value >= node.value:
+        return False
+    if node.right is not None and node.right.value <= node.value:
+        return False
+    return is_bst(node.left) and is_bst(node.right)
+--- tests
+good = Node(50, Node(30, Node(20), Node(40)), Node(70, Node(60), Node(80)))
+assert is_bst(good) is True, "Правильное дерево поиска"
+assert is_bst(None) is True, "Пустое дерево — BST"
+assert is_bst(Node(1)) is True, "Один узел — BST"
+assert is_bst(Node(5, Node(5))) is False, "Равное значение слева нарушает правило"
+assert is_bst(Node(2, Node(3))) is False, "Левый потомок больше родителя"
+bad = Node(50, Node(30, Node(20), Node(60)), Node(70))
+assert is_bst(bad) is False, "60 стоит левее 50, но больше 50"
+bad2 = Node(10, Node(5), Node(15, Node(6), Node(20)))
+assert is_bst(bad2) is False, "6 стоит правее 10, но меньше 10"
+--- solution
+class Node:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def is_bst(node, low=None, high=None):
+    if node is None:
+        return True
+    if low is not None and node.value <= low:
+        return False
+    if high is not None and node.value >= high:
+        return False
+    return is_bst(node.left, low, node.value) and is_bst(node.right, node.value, high)
+--- hint
+Недостаточно сравнить узел с родителем: значение должно лежать в допустимом интервале всех предков. Передавай вниз границы `low` и `high` и сужай их на каждом шаге.
 ```
 
 ```exercise

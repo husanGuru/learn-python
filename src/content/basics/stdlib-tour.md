@@ -136,6 +136,26 @@ print("Подождали 0.1 с")
 В стандартной библиотеке больше трёхсот модулей: `json`, `csv`, `sqlite3`, `urllib`, `zipfile`, `logging`, `argparse`, `unittest` и многие другие. С ними ты познакомишься по мере надобности.
 ```
 
+```predict
+from collections import Counter
+
+c = Counter("ааб")
+print(c["а"], c["б"], c["в"])
+print(c.most_common(1))
+--- explain
+`Counter` — это словарь со счётчиками. Для буквы, которой нет, он не падает с `KeyError`, а возвращает `0`. `most_common(1)` даёт список из одной пары: самая частая буква и её счёт.
+```
+
+```predict
+from datetime import date, timedelta
+
+d = date(2028, 2, 28)
+print(d + timedelta(days=2))
+print((date(2026, 3, 1) - date(2026, 2, 1)).days)
+--- explain
+2028 год високосный: после 28 февраля идёт 29-е, а потом 1 марта, поэтому `2028-03-01`. А между 1 февраля и 1 марта 2026 года (не високосный) ровно 28 дней.
+```
+
 ```quiz
 ? Как получить повторяемые «случайные» числа?
 - `random.repeat()`
@@ -187,6 +207,37 @@ def summary(marks):
     }
 --- hint
 `statistics.mean`, `statistics.median` и `statistics.mode`. Не забудь округлить только среднее.
+```
+
+```exercise bug
+# Самое частое слово
+Функция `most_common_word(text)` должна вернуть **слово** (строку), которое встречается в тексте чаще всего, без учёта регистра: `Мама` и `мама` считаются одним словом. Для пустого текста вернуть `""`. Сейчас результат неправильный. Найди и исправь две ошибки.
+--- starter
+from collections import Counter
+
+def most_common_word(text):
+    if not text.strip():
+        return ""
+    words = text.split()
+    counts = Counter(words)
+    return counts.most_common(1)[0]
+--- tests
+assert most_common_word("Мама мыла раму мама") == "мама", "«Мама» и «мама» — одно слово, оно самое частое"
+assert most_common_word("a b b") == "b", "most_common_word('a b b') → 'b'"
+assert most_common_word("Один") == "один", "Одно слово возвращается в нижнем регистре"
+assert most_common_word("") == "", "Пустой текст — пустая строка"
+assert isinstance(most_common_word("x y x"), str), "Результат — строка, а не пара"
+--- solution
+from collections import Counter
+
+def most_common_word(text):
+    if not text.strip():
+        return ""
+    words = text.lower().split()
+    counts = Counter(words)
+    return counts.most_common(1)[0][0]
+--- hint
+Приведи текст к нижнему регистру до разбиения на слова. А `most_common(1)` возвращает список пар `(слово, число)`: чтобы достать само слово, нужен ещё один индекс.
 ```
 
 ```exercise

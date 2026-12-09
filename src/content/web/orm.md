@@ -16,6 +16,17 @@ minutes: 18
 
 Чтобы понять, что происходит внутри, напишем маленькую ORM сами.
 
+## Путь запроса через ORM
+
+```flow
+Код | `Product.objects.filter(price__lt=50)` или вызов метода своей модели
+ORM | смотрит на описание класса: имя таблицы, столбцы, типы
+SQL | строит запрос вроде `SELECT ... FROM product WHERE price < ?`
+База | выполняет запрос и возвращает строки
+ORM | превращает строки в объекты модели
+Код | работает с обычными объектами: `product.title`
+```
+
 ## Боль без ORM
 
 ```python
@@ -83,6 +94,22 @@ print(params)
 ```
 
 Имена таблиц и столбцов берутся из **нашего кода**, а значения по-прежнему уходят через `?`. Так ORM защищает от SQL-инъекций.
+
+```predict
+from dataclasses import dataclass
+
+@dataclass
+class P:
+    title: str
+    price: int
+
+a = P("Чай", 20)
+b = P("Чай", 20)
+print(a == b, a is b)
+print(a)
+--- explain
+`dataclass` сам пишет `__eq__`: объекты равны, если равны все поля, поэтому `a == b` истинно. Но это два разных объекта, `is` даёт `False`. Так в ORM две модели, загруженные из одной строки, равны по значению, но не являются одним объектом. Печать показывает `__repr__`, который тоже создал `dataclass`.
+```
 
 ## Шаг 3: базовый класс Model
 
@@ -192,6 +219,20 @@ print("Хорошо: один JOIN")
 con.execute("SELECT o.id, c.name FROM orders o JOIN customers c ON c.id = o.customer_id").fetchall()
 ```
 
+```predict
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.executescript("CREATE TABLE c (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE o (id INTEGER PRIMARY KEY, c_id INTEGER); INSERT INTO c VALUES (1, 'A'), (2, 'B'); INSERT INTO o VALUES (1, 1), (2, 2), (3, 1);")
+log = []
+con.set_trace_callback(log.append)
+for oid, cid in con.execute("SELECT * FROM o").fetchall():
+    con.execute("SELECT name FROM c WHERE id = ?", (cid,)).fetchone()
+print(len(log))
+--- explain
+Один запрос за списком заказов и ещё по одному на каждый из трёх заказов: `1 + 3 = 4`. Каждый вызов `con.execute` отправляет в базу отдельный запрос.
+```
+
 Один запрос за списком плюс по запросу на каждый из N элементов. На четырёх заказах незаметно, на десяти тысячах — страница «висит». В Django для этого есть `select_related`, в SQLAlchemy — `joinedload`.
 
 ```tip
@@ -220,6 +261,22 @@ ORM не отменяет SQL. Хороший разработчик знает,
 - Это ошибка: через f-строку можно подставлять всё
 - `?` работает быстрее только для чисел
 > Параметры годятся лишь для значений. Имена из кода программы под контролем разработчика, а данные пользователя — нет.
+```
+
+```order
+# Генерация INSERT из класса
+Собери программу, которая по полям `dataclass` строит текст запроса `INSERT` с местами под значения.
+--- lines
+from dataclasses import dataclass, fields
+@dataclass
+class Book:
+    title: str
+    year: int
+names = [f.name for f in fields(Book)]
+marks = ", ".join("?" for _ in names)
+print(f"INSERT INTO books ({', '.join(names)}) VALUES ({marks})")
+--- explain
+Сначала импорт и класс, потом из его полей получаем имена столбцов и строку из знаков `?`, а в конце собираем запрос. Результат: `INSERT INTO books (title, year) VALUES (?, ?)`. Имена берутся из кода, значения потом пойдут отдельно через `?`.
 ```
 
 ```exercise

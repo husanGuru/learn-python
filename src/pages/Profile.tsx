@@ -1,4 +1,6 @@
-import { useProgress, levelOf, today } from '../store/progress'
+import { useRef } from 'react'
+import { useProgress, levelOf, today, exportProgress, importProgress } from '../store/progress'
+import { toast } from '../store/toasts'
 import { achievements } from '../store/achievements'
 import { flatLessons } from '../course/course'
 import type { Theme } from '../store/progress'
@@ -9,7 +11,26 @@ export function Profile() {
   const s = useProgress()
   const { level, from, to, pct } = levelOf(s.xp)
   const lessons = Object.keys(s.completed).length
-  const tasks = Object.keys(s.solved).filter((k) => /#e\d+$/.test(k)).length
+  const tasks = Object.keys(s.solved).filter((k) => /#[eo]\d+$/.test(k)).length
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([exportProgress()], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `learn-python-progress-${today()}.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  const upload = async (file: File | undefined) => {
+    if (!file) return
+    if (!confirm('Загрузить прогресс из файла? Текущий прогресс в этом браузере будет заменён.')) return
+    const err = importProgress(await file.text())
+    if (err) toast({ icon: '⚠️', title: 'Не получилось загрузить', text: err })
+    else toast({ icon: '📥', title: 'Прогресс загружен', text: 'С возвращением!' })
+    if (fileRef.current) fileRef.current.value = ''
+  }
 
   return (
     <div className="page profile">
@@ -66,10 +87,21 @@ export function Profile() {
               </button>
             ))}
           </div>
+          <button className="btn btn-ghost" onClick={download} data-testid="export">
+            Скачать прогресс
+          </button>
+          <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}>
+            Загрузить из файла
+          </button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => upload(e.target.files?.[0])} data-testid="import" />
           <button className="btn btn-ghost danger" onClick={() => confirm('Сбросить весь прогресс? Это нельзя отменить.') && s.reset()}>
             Сбросить прогресс
           </button>
         </div>
+        <p className="muted small settings-note">
+          Прогресс хранится только в этом браузере. Скачай файл, чтобы не потерять его при очистке браузера или перенести на другое
+          устройство.
+        </p>
       </section>
     </div>
   )

@@ -27,6 +27,19 @@ for row in con.execute("SELECT * FROM orders"):
 
 Столбец `customer_id` — это **внешний ключ**: он ссылается на `id` в таблице покупателей.
 
+## Как выполняется запрос с JOIN
+
+Логический порядок шагов отличается от порядка, в котором мы пишем запрос:
+
+```flow
+FROM + JOIN | склеивают таблицы по условию `ON`
+WHERE | отбирает строки до группировки
+GROUP BY | собирает строки в группы
+HAVING | отбирает группы по агрегатам
+SELECT | вычисляет колонки и агрегаты
+ORDER BY + LIMIT | сортируют и обрезают результат
+```
+
 ## INNER JOIN
 
 `JOIN` берёт строки двух таблиц и соединяет те пары, для которых выполняется условие после `ON`:
@@ -90,6 +103,19 @@ print(con.execute(sql).fetchall())
 
 Второй запрос — популярный приём: «найти тех, у кого пары **нет**». Заметь: с `NULL` сравнивают через `IS NULL`, а не через `= NULL`.
 
+```predict
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("CREATE TABLE c (id INTEGER, name TEXT); CREATE TABLE o (cid INTEGER, total INTEGER); INSERT INTO c VALUES (1, 'А'), (2, 'Б'); INSERT INTO o VALUES (1, 100), (1, 5);")
+on = "SELECT c.name, o.total FROM c LEFT JOIN o ON o.cid = c.id AND o.total > 50 ORDER BY c.name"
+where = "SELECT c.name, o.total FROM c LEFT JOIN o ON o.cid = c.id WHERE o.total > 50 ORDER BY c.name"
+print(db.execute(on).fetchall())
+print(db.execute(where).fetchall())
+--- explain
+Условие в `ON` участвует в склейке: заказ на 5 не подошёл, но `LEFT JOIN` всё равно сохраняет обе строки покупателей, у `Б` вместо суммы `None`. Условие в `WHERE` применяется к уже склеенным строкам: у `Б` там `NULL`, и она отсеивается. Так `LEFT JOIN` с условием по правой таблице в `WHERE` превращается в обычный `JOIN`.
+```
+
 ```warn
 Не забывай `ON`. Без условия соединения каждая строка первой таблицы склеится с каждой строкой второй: 1000 покупателей и 10 000 заказов дадут 10 миллионов строк.
 ```
@@ -115,6 +141,16 @@ print(con.execute(empty).fetchone())
 ```
 
 Обрати внимание на второй результат: `COUNT` по пустому набору даёт `0`, а `SUM` — `NULL`. Если нужен ноль, пиши `COALESCE(SUM(total), 0)`: эта функция возвращает первое значение, не равное `NULL`.
+
+```predict
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("CREATE TABLE x (n INTEGER); INSERT INTO x VALUES (10), (NULL), (20);")
+print(db.execute("SELECT COUNT(*), COUNT(n), AVG(n), SUM(n) FROM x").fetchone())
+--- explain
+`COUNT(*)` считает все три строки, а `COUNT(n)` пропускает `NULL` и даёт 2. Так же `NULL` пропускают `AVG` и `SUM`: среднее считается по двум значениям, `(10 + 20) / 2 = 15.0`, а не по трём.
+```
 
 ## GROUP BY
 
@@ -195,6 +231,48 @@ print(con.execute(sql).fetchall())
 + `2`
 - `NULL`
 > `COUNT(столбец)` считает только значения, отличные от `NULL`. Все строки посчитал бы `COUNT(*)`.
+```
+
+```exercise bug
+# Баг: фильтр по агрегату
+Функция `big_cities(con)` должна вернуть города, где сумма продаж **не меньше** 1000, в виде кортежей `(город, сумма)`, от большей суммы к меньшей. Таблица `sales(city, amount)`. Запрос в заготовке содержит две ошибки: условие на агрегат стоит не там, где нужно, и неверно сравнение на границе.
+--- starter
+def big_cities(con):
+    sql = """
+    SELECT city, SUM(amount) AS total
+    FROM sales
+    WHERE SUM(amount) > 1000
+    GROUP BY city
+    ORDER BY total DESC
+    """
+    return con.execute(sql).fetchall()
+--- tests
+import sqlite3
+
+def make_db(rows):
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE sales (city TEXT, amount INTEGER)")
+    db.executemany("INSERT INTO sales VALUES (?, ?)", rows)
+    return db
+
+db1 = make_db([("A", 600), ("A", 600), ("B", 400), ("B", 100), ("C", 1000)])
+assert big_cities(db1) == [("A", 1200), ("C", 1000)], "A = 1200 и C = 1000 подходят, B = 500 нет, сортировка по сумме"
+db2 = make_db([("X", 999), ("Y", 1), ("Y", 1)])
+assert big_cities(db2) == [], "Никто не набрал 1000 — пустой список"
+db3 = make_db([("Z", 400), ("Z", 700), ("W", 1500)])
+assert big_cities(db3) == [("W", 1500), ("Z", 1100)], "Суммы по группам, порядок по убыванию"
+--- solution
+def big_cities(con):
+    sql = """
+    SELECT city, SUM(amount) AS total
+    FROM sales
+    GROUP BY city
+    HAVING SUM(amount) >= 1000
+    ORDER BY total DESC
+    """
+    return con.execute(sql).fetchall()
+--- hint
+`WHERE` работает со строками до группировки и агрегатов не знает. Условие на группу пишется в `HAVING`, а «не меньше» это `>=`.
 ```
 
 ```exercise

@@ -100,6 +100,18 @@ print(check_password("Secret", stored))
 
 `hmac.compare_digest` сравнивает строки за постоянное время, чтобы по скорости ответа нельзя было угадывать символы.
 
+```predict
+import hashlib
+
+def h(password, salt):
+    return hashlib.sha256((salt + password).encode()).hexdigest()
+
+a, b = h("pw", "1"), h("pw", "2")
+print(a == b, a == h("pw", "1"))
+--- explain
+Пароль один, но соли разные, поэтому хеши `a` и `b` различаются. Одинаковые пароль и соль дают тот же хеш, и именно так проверяют вход: соль берут из сохранённой строки и считают хеш заново.
+```
+
 ```fact
 Django периодически увеличивает число итераций PBKDF2 в новых версиях. Старые хеши при следующем входе пользователя автоматически пересчитываются с новыми параметрами.
 ```
@@ -128,6 +140,15 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect("login")
+```
+
+```flow
+Браузер | отправляет форму входа: `POST /login/` с логином и паролем
+authenticate | находит пользователя и сверяет хеш пароля, иначе возвращает `None`
+login | кладёт `user_id` в сессию и создаёт запись в `django_session`
+Ответ | `302` на профиль и cookie `sessionid` со случайным токеном
+Следующий запрос | браузер присылает cookie, `SessionMiddleware` находит сессию
+request.user | `AuthenticationMiddleware` подставляет пользователя, `@login_required` пропускает
 ```
 
 Идею сессий легко смоделировать словарём «токен → пользователь»:
@@ -279,15 +300,14 @@ import hmac
 
 def pbkdf2(password, salt, iterations):
     # готовый помощник: PBKDF2-HMAC-SHA256, возвращает bytes
-        """PBKDF2-HMAC-SHA256 (в браузерном Python нет hashlib.pbkdf2_hmac, поэтому есть запасной вариант)."""
-        if hasattr(hashlib, "pbkdf2_hmac"):
-            return hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), iterations)
-        u = hmac.new(password.encode(), salt.encode() + b"\x00\x00\x00\x01", "sha256").digest()
-        result = int.from_bytes(u, "big")
-        for _ in range(iterations - 1):
-            u = hmac.new(password.encode(), u, "sha256").digest()
-            result ^= int.from_bytes(u, "big")
-        return result.to_bytes(32, "big")
+    if hasattr(hashlib, "pbkdf2_hmac"):
+        return hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), iterations)
+    u = hmac.new(password.encode(), salt.encode() + b"\x00\x00\x00\x01", "sha256").digest()
+    result = int.from_bytes(u, "big")
+    for _ in range(iterations - 1):
+        u = hmac.new(password.encode(), u, "sha256").digest()
+        result ^= int.from_bytes(u, "big")
+    return result.to_bytes(32, "big")
 
 def hash_password(password, salt, iterations=1000):
     pass
@@ -407,6 +427,44 @@ def login_required(view):
     return wrapper
 --- hint
 Внутри `login_required` определи `wrapper(request, *args, **kwargs)` с декоратором `@wraps(view)`. Проверь `if not request.user_name:` и верни редирект, иначе вызови `view`.
+```
+
+```exercise bug
+# Баг: пароль сравнивается без хеша
+В базе лежит строка `соль$хеш`, где хеш — это `sha256(соль + пароль)`. Функция `verify(stored, password)` должна сообщать, подходит ли введённый пароль. Сейчас она сравнивает пароль с сохранённой строкой напрямую, поэтому правильный пароль никогда не проходит. Исправь: возьми соль из `stored`, посчитай хеш с помощью `make_hash` и сравни безопасным способом.
+--- starter
+import hashlib
+import hmac
+
+def make_hash(password, salt):
+    digest = hashlib.sha256((salt + password).encode()).hexdigest()
+    return f"{salt}${digest}"
+
+def verify(stored, password):
+    return stored == password
+--- tests
+stored = make_hash("s3cret", "ab12")
+assert verify(stored, "s3cret") is True, "Правильный пароль должен проходить"
+assert verify(stored, "S3cret") is False, "Регистр важен"
+assert verify(stored, "") is False, "Пустой пароль не подходит"
+assert verify(stored, stored) is False, "Нельзя войти, предъявив сам хеш"
+other = make_hash("s3cret", "zz99")
+assert other != stored, "С другой солью хеш другой"
+assert verify(other, "s3cret") is True, "Соль берётся из сохранённой строки"
+assert verify(make_hash("пароль", "x"), "пароль") is True, "Не только латиница"
+--- solution
+import hashlib
+import hmac
+
+def make_hash(password, salt):
+    digest = hashlib.sha256((salt + password).encode()).hexdigest()
+    return f"{salt}${digest}"
+
+def verify(stored, password):
+    salt, _ = stored.split("$")
+    return hmac.compare_digest(make_hash(password, salt), stored)
+--- hint
+Разбей `stored` по `$`, чтобы достать соль, затем посчитай `make_hash(password, salt)` и сравни результат со `stored` через `hmac.compare_digest`.
 ```
 
 ```exercise

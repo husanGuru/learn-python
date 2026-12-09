@@ -122,6 +122,31 @@ longest = max(shelf, key=lambda book: book.pages)
 print(longest.title)
 ```
 
+```predict
+class A:
+    n = 5
+
+x = A()
+x.n += 1
+print(x.n, A.n)
+--- explain
+`x.n += 1` читает `5` у класса, но записывает `6` как **личный** атрибут объекта `x`. Атрибут класса `A.n` остаётся `5`.
+```
+
+```predict
+class P:
+    def __init__(self, x):
+        self.x = x
+
+a = P(1)
+b = a
+b.x = 2
+c = P(1)
+print(a.x, a == c)
+--- explain
+`b = a` — не копия, а второе имя того же объекта, поэтому `a.x` стал `2`. А `a == c` по умолчанию сравнивает объекты по тождеству, и это разные объекты: `False`.
+```
+
 ```quiz
 ? Что такое `self` в методе?
 - Сам класс
@@ -209,6 +234,53 @@ class Account:
         return True
 --- hint
 В `withdraw` сначала проверь, хватает ли денег, и сделай ранний `return False`.
+```
+
+```exercise bug
+# Стек
+Класс `Stack`: `push(x)` кладёт элемент, `pop()` возвращает и убирает верхний (или `None`, если стек пуст), `is_empty()` говорит, пуст ли стек. Сейчас `pop` ничего не возвращает, а разные стеки почему-то делят данные. Найди две ошибки.
+--- starter
+class Stack:
+    items = []
+
+    def push(self, x):
+        self.items.append(x)
+
+    def pop(self):
+        if self.items:
+            self.items.pop()
+
+    def is_empty(self):
+        return not self.items
+--- tests
+s = Stack()
+assert s.is_empty(), "Новый стек пуст"
+s.push(1)
+s.push(2)
+assert s.pop() == 2, "pop возвращает последний положенный элемент"
+assert s.pop() == 1, "Затем предыдущий"
+assert s.pop() is None, "pop пустого стека → None"
+t = Stack()
+t.push("x")
+assert Stack().is_empty(), "У нового стека свои данные"
+assert not t.is_empty(), "В стеке t лежит элемент"
+--- solution
+class Stack:
+    def __init__(self):
+        self.items = []
+
+    def push(self, x):
+        self.items.append(x)
+
+    def pop(self):
+        if self.items:
+            return self.items.pop()
+        return None
+
+    def is_empty(self):
+        return not self.items
+--- hint
+Список надо создавать в `__init__`, чтобы он был личным у каждого стека. А в `pop` не хватает `return`.
 ```
 
 ```exercise

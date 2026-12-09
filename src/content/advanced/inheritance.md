@@ -127,6 +127,44 @@ print([cls.__name__ for cls in B.__mro__])
 Наследуй, только когда верно «X — это Y». Машина **имеет** двигатель, а не является им, поэтому двигатель лучше хранить атрибутом (это называют композицией).
 ```
 
+```predict
+class A:
+    def hi(self):
+        return "A"
+
+class B(A):
+    def hi(self):
+        return "B" + super().hi()
+
+class C(A):
+    def hi(self):
+        return "C" + super().hi()
+
+class D(B, C):
+    pass
+
+print(D().hi())
+--- explain
+Порядок поиска (MRO) для `D`: `D, B, C, A, object`. `super()` в `B` передаёт управление не прямому родителю `A`, а следующему по MRO — классу `C`. Получается `B` + `C` + `A`.
+```
+
+```predict
+class Base:
+    def __init__(self):
+        self.setup()
+
+    def setup(self):
+        self.mode = "base"
+
+class Child(Base):
+    def setup(self):
+        self.mode = "child"
+
+print(Child().mode)
+--- explain
+Метод ищется по классу **объекта**, а не по классу, где написан вызов. Родительский `__init__` вызвал `self.setup()`, и сработала версия из `Child`.
+```
+
 ```quiz
 ? У `Child` есть свой `__init__`. Когда выполнится `__init__` родителя?
 - Всегда, автоматически перед дочерним
@@ -231,6 +269,56 @@ class Manager(Employee):
         return super().pay() + self.bonus
 --- hint
 В `__init__` вызови `super().__init__(name, salary)` и сохрани бонус. В `pay` прибавь `self.bonus` к `super().pay()`.
+```
+
+```exercise bug
+# Менеджер с бонусом, версия 2
+`Manager` должен хранить бонус и платить `salary + bonus`, а `describe()` из `Employee` должен печатать итоговую выплату. Сейчас `Manager(...)` падает при создании или уходит в бесконечную рекурсию. Найди две ошибки.
+--- starter
+class Employee:
+    def __init__(self, name, salary):
+        self.name = name
+        self.salary = salary
+
+    def pay(self):
+        return self.salary
+
+    def describe(self):
+        return f"{self.name}: {self.pay()}"
+
+class Manager(Employee):
+    def __init__(self, name, salary, bonus):
+        self.bonus = bonus
+
+    def pay(self):
+        return self.pay() + self.bonus
+--- tests
+m = Manager("Ольга", 1000, 250)
+assert m.name == "Ольга" and m.salary == 1000, "Имя и зарплата сохранены через родителя"
+assert m.pay() == 1250, "pay() = 1000 + 250"
+assert m.describe() == "Ольга: 1250", "describe использует pay менеджера"
+assert Employee("Лев", 700).describe() == "Лев: 700", "Обычный сотрудник не изменился"
+--- solution
+class Employee:
+    def __init__(self, name, salary):
+        self.name = name
+        self.salary = salary
+
+    def pay(self):
+        return self.salary
+
+    def describe(self):
+        return f"{self.name}: {self.pay()}"
+
+class Manager(Employee):
+    def __init__(self, name, salary, bonus):
+        super().__init__(name, salary)
+        self.bonus = bonus
+
+    def pay(self):
+        return super().pay() + self.bonus
+--- hint
+В `__init__` нужно позвать родителя. А в `pay` вызов `self.pay()` вызывает сам себя — обратись к родителю через `super()`.
 ```
 
 ```exercise

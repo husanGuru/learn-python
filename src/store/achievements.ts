@@ -1,5 +1,6 @@
 import type { ProgressState } from './progress'
 import { flatLessons } from '../course/course'
+import { tracks } from '../course/curriculum'
 
 export interface Achievement {
   id: string
@@ -24,6 +25,26 @@ const moduleDone = (s: ProgressState) => {
 const trackDone = (trackId: string) => (s: ProgressState) =>
   flatLessons.filter((l) => l.track.id === trackId).every((l) => s.completed[l.id])
 
+const TRACK_BADGES: Record<string, [string, string]> = {
+  basics: ['🐍', 'Питонист'],
+  advanced: ['🧠', 'Питонист+'],
+  algorithms: ['🧮', 'Алгоритмист'],
+  web: ['🌐', 'Веб-разработчик'],
+  data: ['📊', 'Аналитик данных'],
+  ml: ['🤖', 'ML-инженер'],
+  ai: ['✨', 'AI-инженер'],
+  django: ['🎸', 'Джангист'],
+  fastapi: ['⚡', 'Скоростной API'],
+  tools: ['🧰', 'Мастер инструментов'],
+}
+
+function trackAchievements(): Achievement[] {
+  return tracks.map((t) => {
+    const [icon, title] = TRACK_BADGES[t.id] ?? ['🏁', `Трек «${t.title}»`]
+    return { id: t.id, icon, title, description: `Пройди трек «${t.title}»`, test: trackDone(t.id) }
+  })
+}
+
 export const achievements: Achievement[] = [
   { id: 'hello', icon: '👋', title: 'Hello, World!', description: 'Запусти свой первый код', test: (s) => s.runs >= 1 },
   { id: 'first-lesson', icon: '🌱', title: 'Первый урок', description: 'Пройди первый урок', test: (s) => count(s.completed) >= 1 },
@@ -39,8 +60,10 @@ export const achievements: Achievement[] = [
   { id: 'streak-7', icon: '☄️', title: 'Неделя огня', description: 'Занимайся 7 дней подряд', test: (s) => s.bestStreak >= 7 },
   { id: 'streak-30', icon: '🌋', title: 'Железная воля', description: 'Занимайся 30 дней подряд', test: (s) => s.bestStreak >= 30 },
   { id: 'module', icon: '🧱', title: 'Модуль закрыт', description: 'Пройди все уроки одного модуля', test: moduleDone },
-  { id: 'basics', icon: '🐍', title: 'Питонист', description: 'Пройди трек «Основы Python»', test: trackDone('basics') },
-  { id: 'advanced', icon: '🧠', title: 'Питонист+', description: 'Пройди трек «Продвинутый Python»', test: trackDone('advanced') },
+  ...trackAchievements(),
+  { id: 'all', icon: '🎓', title: 'Выпускник', description: 'Пройди весь курс целиком', test: (s) => flatLessons.every((l) => s.completed[l.id]) },
+  { id: 'predict-10', icon: '🔮', title: 'Ясновидец', description: 'Угадай вывод 10 программ с первой попытки', test: (s) => Object.entries(s.firstTry).filter(([k, v]) => v && /#p\d+$/.test(k)).length >= 10 },
+  { id: 'order-10', icon: '🏗️', title: 'Конструктор', description: 'Собери 10 программ из перемешанных строк', test: (s) => Object.keys(s.solved).filter((k) => /#o\d+$/.test(k)).length >= 10 },
   { id: 'xp-1000', icon: '💎', title: 'Тысячник', description: 'Набери 1000 XP', test: (s) => s.xp >= 1000 },
   {
     id: 'night-owl',

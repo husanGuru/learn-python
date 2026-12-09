@@ -8,6 +8,16 @@ minutes: 35
 
 Задача: по описанию квартиры (площадь, число комнат, район) предсказать цену.
 
+```flow
+Данные | объявления: площадь, комнаты, район, цена
+Очистка | заполняем пропуски площади медианой
+Признаки | числа как есть, район — one-hot
+Разбиение | последние 25% строк — тест
+Базовая модель | всем предсказываем среднюю цену train
+Обучение | `LinearRegression`, потом дерево и лес
+Метрика | MAE на тесте, сравнение с базовой моделью
+```
+
 ## Шаг 1. Данные
 
 Настоящую таблицу объявлений мы бы загрузили из CSV через pandas. Чтобы урок работал без файлов, сгенерируем похожие данные сами: цена зависит от площади, числа комнат и района, плюс случайный шум. В 10 объявлениях площадь не указана (`None`), как это часто бывает в жизни.
@@ -30,6 +40,17 @@ print("Объявлений:", len(rows))
 print("Пример:", rows[0])
 print("Без площади:", sum(r["area"] is None for r in rows))
 print("Районы:", sorted(bonus))
+```
+
+Медиана — это не просто «элемент посередине»: для чётного числа значений нужно взять среднее двух центральных. Проверь, что ты это помнишь:
+
+```predict
+known = sorted([40, 100, 60, 20])
+mid = len(known) // 2
+print(known[mid])
+print((known[mid - 1] + known[mid]) / 2)
+--- explain
+Отсортированный список — `[20, 40, 60, 100]`, а `mid = 2`. Элемент `known[2]` — это `60`, но настоящая медиана при чётной длине лежит между `40` и `60`: `(40 + 60) / 2 = 50.0`. Поэтому в коде проекта есть отдельная ветка для чётной длины.
 ```
 
 Первое, что делаем с любыми данными: смотрим на них. Сколько строк, какие типы, есть ли пропуски, как выглядит цена.
@@ -55,7 +76,8 @@ for _ in range(120):
 for r in random.sample(rows, 10):
     r["area"] = None
 known = sorted(r["area"] for r in rows if r["area"] is not None)
-median = known[len(known) // 2]
+mid = len(known) // 2
+median = known[mid] if len(known) % 2 else (known[mid - 1] + known[mid]) / 2
 rows = [dict(r, area=median) if r["area"] is None else r for r in rows]
 n_test = int(len(rows) * 0.25)
 train, test = rows[:-n_test], rows[-n_test:]
@@ -65,7 +87,7 @@ print("train:", len(train), "test:", len(test))
 ```
 
 ```warn
-Здесь мы для простоты посчитали медиану по всей таблице, до разбиения. Это та самая мягкая утечка из урока про признаки. По-хорошему медиану надо считать только по train, а к test применять её же. Попробуешь исправить это в задаче 3.
+Здесь мы для простоты посчитали медиану по всей таблице, до разбиения. Это та самая мягкая утечка из урока про признаки. По-хорошему медиану надо считать только по train, а к test применять её же. Попробуешь исправить это в задаче «Заполнение пропусков без утечки».
 ```
 
 ## Шаг 3. Признаки
@@ -87,7 +109,8 @@ for _ in range(120):
 for r in random.sample(rows, 10):
     r["area"] = None
 known = sorted(r["area"] for r in rows if r["area"] is not None)
-median = known[len(known) // 2]
+mid = len(known) // 2
+median = known[mid] if len(known) % 2 else (known[mid - 1] + known[mid]) / 2
 rows = [dict(r, area=median) if r["area"] is None else r for r in rows]
 n_test = int(len(rows) * 0.25)
 train, test = rows[:-n_test], rows[-n_test:]
@@ -126,7 +149,8 @@ for _ in range(120):
 for r in random.sample(rows, 10):
     r["area"] = None
 known = sorted(r["area"] for r in rows if r["area"] is not None)
-median = known[len(known) // 2]
+mid = len(known) // 2
+median = known[mid] if len(known) % 2 else (known[mid - 1] + known[mid]) / 2
 rows = [dict(r, area=median) if r["area"] is None else r for r in rows]
 n_test = int(len(rows) * 0.25)
 train, test = rows[:-n_test], rows[-n_test:]
@@ -149,6 +173,20 @@ print("MAE базовой модели:", round(mae(y_test, baseline)))
 
 Это та планка, которую нужно побить.
 
+Сравни ошибку модели и базовой «заглушки» на крошечном примере:
+
+```predict
+y_test = [10, 20, 30, 40]
+pred = [12, 18, 33, 37]
+mean_train = 25
+
+mae = sum(abs(a - b) for a, b in zip(y_test, pred)) / len(y_test)
+base = sum(abs(a - mean_train) for a in y_test) / len(y_test)
+print(mae, base, 1 - mae / base)
+--- explain
+Ошибки модели — `2, 2, 3, 3`, их среднее `2.5`. Ошибки заглушки «всегда 25» — `15, 5, 5, 15`, среднее `10.0`. Модель снизила ошибку на `1 - 2.5 / 10.0 = 0.75`, то есть на 75%.
+```
+
 ## Шаг 5. Обучаем модель
 
 Теперь настоящая модель. Линейная регрессия из sklearn найдёт коэффициенты для каждого столбца:
@@ -168,7 +206,8 @@ for _ in range(120):
 for r in random.sample(rows, 10):
     r["area"] = None
 known = sorted(r["area"] for r in rows if r["area"] is not None)
-median = known[len(known) // 2]
+mid = len(known) // 2
+median = known[mid] if len(known) % 2 else (known[mid - 1] + known[mid]) / 2
 rows = [dict(r, area=median) if r["area"] is None else r for r in rows]
 n_test = int(len(rows) * 0.25)
 train, test = rows[:-n_test], rows[-n_test:]
@@ -218,7 +257,8 @@ for _ in range(120):
 for r in random.sample(rows, 10):
     r["area"] = None
 known = sorted(r["area"] for r in rows if r["area"] is not None)
-median = known[len(known) // 2]
+mid = len(known) // 2
+median = known[mid] if len(known) % 2 else (known[mid - 1] + known[mid]) / 2
 rows = [dict(r, area=median) if r["area"] is None else r for r in rows]
 n_test = int(len(rows) * 0.25)
 train, test = rows[:-n_test], rows[-n_test:]
@@ -378,6 +418,20 @@ def fill_area(train, test):
     return fill(train), fill(test)
 --- hint
 Отсортируй известные площади из `train`. При нечётной длине медиана — элемент `known[len(known) // 2]`, при чётной — среднее двух средних. Затем пройди по обоим спискам и подставь её вместо `None`, копируя словари через `dict(r, area=...)`.
+```
+
+```order
+# Базовая модель и метрика
+Расставь строки так, чтобы программа отделила последние два значения в тест, посчитала базовое предсказание по train и ошибку MAE на тесте и напечатала оба числа.
+--- lines
+y = [3, 5, 7, 9, 11, 13]
+n_test = 2
+y_train, y_test = y[:-n_test], y[-n_test:]
+baseline = sum(y_train) / len(y_train)
+mae = sum(abs(v - baseline) for v in y_test) / len(y_test)
+print(baseline, mae)
+--- explain
+Сначала данные и размер теста, потом разбиение. Базовое предсказание берётся только из `y_train`, поэтому оно считается после разбиения. Ошибка на тесте — последняя, потому что ей нужны и `baseline`, и `y_test`.
 ```
 
 ```exercise

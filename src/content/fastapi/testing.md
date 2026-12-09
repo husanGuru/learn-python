@@ -229,6 +229,23 @@ print("подмена работает")
 
 Во FastAPI это `app.dependency_overrides[get_db] = fake_db`. После теста подмены обязательно очищают, иначе они «протекут» в другие тесты.
 
+```predict
+overrides = {}
+
+def get_db():
+    return "real"
+
+def call():
+    return overrides.get(get_db, get_db)()
+
+overrides[get_db] = lambda: "fake"
+first = call()
+overrides.clear()
+print(first, call())
+--- explain
+Пока подмена лежала в `overrides`, вызов получал `fake`. После `clear()` словарь пуст, и вместо подмены берётся настоящая функция: `real`. Если забыть `clear()`, фальшивая зависимость «протечёт» в следующие тесты.
+```
+
 ## Фикстуры: чистое окружение на каждый тест
 
 В `pytest` подготовку и уборку оформляют фикстурой с `yield`. Это тот же приём, что и зависимость с `yield`. Смоделируем:
@@ -434,6 +451,24 @@ def json_contains(actual, expected):
     return actual == expected
 --- hint
 Разбери три случая: `expected` это словарь, список или что-то простое. Для словаря и списка вызывай `json_contains` рекурсивно для вложенных значений.
+```
+
+```order
+# Фикстура с уборкой
+Собери фикстуру с `yield` и вручную прогони «тест» через неё: после теста должна напечататься уборка.
+--- lines
+def db():
+    items = []
+    try:
+        yield items
+    finally:
+        print("cleanup")
+gen = db()
+items = next(gen)
+items.append(1)
+next(gen, None)
+--- explain
+Фикстура готовит данные до `yield` и убирает за собой в `finally` после него. Сначала создаём генератор, берём значение через `next`, «работаем» с ним, а вторым `next` запускаем уборку.
 ```
 
 ```exercise

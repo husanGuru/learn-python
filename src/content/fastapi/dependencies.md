@@ -58,6 +58,15 @@ print(handler_b({}))
 
 Одни и те же три строки в каждом обработчике. Забудешь `min(..., 100)` в одном месте — получишь дыру.
 
+```flow
+Запрос | приходит `GET /users/1`, FastAPI находит обработчик `read_user`
+Сигнатура | читаются параметры обработчика и их `Depends(...)`, строится дерево зависимостей
+get_db | вызывается первой: открывает сессию и отдаёт её через `yield`
+get_current_user | получает `db` из кэша запроса и возвращает пользователя
+Обработчик | вызывается с готовыми значениями и возвращает результат
+После yield | `finally` в зависимостях закрывает сессию, ответ уходит клиенту
+```
+
 ## Мини-контейнер: смотрим на сигнатуру
 
 Главный трюк FastAPI: он читает параметры функции через `inspect.signature` и решает, что подставить. Сделаем свой `Depends` и резолвер:
@@ -209,6 +218,24 @@ def read_user(user_id: int, db: DbDep):
     return db.get(User, user_id)
 ```
 
+```predict
+log = []
+
+def dep(name):
+    log.append("open " + name)
+    yield name
+    log.append("close " + name)
+
+gens = [dep("db"), dep("session")]
+for g in gens:
+    next(g)
+for g in reversed(gens):
+    next(g, None)
+print(log)
+--- explain
+Зависимости открываются в порядке объявления, а закрываются в обратном: как вложенные `with`. Сначала закрывается `session`, которая могла использовать `db`, и только потом сама `db`.
+```
+
 ## Подмена зависимостей в тестах
 
 Главная награда от DI: обработчик не создаёт зависимости сам, поэтому в тесте их легко заменить. Во FastAPI для этого есть `app.dependency_overrides`:
@@ -259,9 +286,10 @@ print(solve(read_user))
 Если проверка нужна всем маршрутам группы (например, ключ API), её вешают на роутер, а значение результата не используют:
 
 ```python static
+from typing import Annotated
 from fastapi import APIRouter, Depends, Header, HTTPException
 
-def require_api_key(x_api_key: str = Header()):
+def require_api_key(x_api_key: Annotated[str, Header()]):
     if x_api_key != "secret":
         raise HTTPException(status_code=401, detail="Неверный ключ")
 
@@ -453,6 +481,73 @@ def run(handler):
             next(gen, None)
 --- hint
 Список `stack` для генераторов, а `try/finally` вокруг вызова обработчика. В `finally`: `for gen in reversed(stack): next(gen, None)`.
+```
+
+```exercise bug
+# Баг: сессия не закрывается при ошибке
+Функция `run(handler, open_session)` открывает «сессию» (`open_session()`), передаёт её в `handler` и возвращает результат. Сессия обязана закрываться методом `close()` всегда, в том числе когда `handler` выбросил исключение. Сейчас при ошибке сессия остаётся открытой (утечка соединений). Исправь, не глотая исключение: оно должно дойти до вызывающего.
+--- starter
+def run(handler, open_session):
+    session = open_session()
+    result = handler(session)
+    session.close()
+    return result
+--- tests
+class Session:
+    opened = 0
+    def __init__(self):
+        self.closed = False
+        Session.opened += 1
+    def close(self):
+        self.closed = True
+
+made = []
+def open_session():
+    s = Session()
+    made.append(s)
+    return s
+
+assert run(lambda s: "ok", open_session) == "ok", "Результат обработчика возвращается"
+assert made[0].closed is True, "После успеха сессия закрыта"
+
+def boom(s):
+    raise ValueError("упал")
+
+try:
+    run(boom, open_session)
+    raised = False
+except ValueError as e:
+    raised = str(e) == "упал"
+assert raised, "Исключение обработчика проходит наружу без изменений"
+assert made[1].closed is True, "После ошибки сессия тоже закрыта"
+assert run(lambda s: s is made[2], open_session) is True, "Обработчик получает именно открытую сессию"
+assert all(s.closed for s in made), "Ни одна сессия не осталась открытой"
+--- solution
+def run(handler, open_session):
+    session = open_session()
+    try:
+        return handler(session)
+    finally:
+        session.close()
+--- hint
+Закрытие ресурса помести в блок `finally`: он выполняется и при успехе, и при исключении. `return` внутри `try` не мешает `finally`.
+```
+
+```order
+# Зависимость с yield
+Собери генератор-зависимость и пройди его до конца вручную: должно напечататься `open`, затем `close`.
+--- lines
+def get_session():
+    print("open")
+    try:
+        yield "S"
+    finally:
+        print("close")
+gen = get_session()
+next(gen)
+next(gen, None)
+--- explain
+Код до `yield` — подготовка, поэтому `print("open")` идёт первым. `finally` стоит после `yield` и сработает, когда генератор продолжат вторым `next`. Создаётся генератор, затем первый `next` открывает сессию, второй закрывает.
 ```
 
 ```exercise
