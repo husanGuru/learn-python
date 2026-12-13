@@ -30,6 +30,8 @@ export interface PlacementState {
   asked: number
   verdicts: Record<string, 'known' | 'skim' | 'learn'>
   fails: Record<string, number>
+  /** lessons where the person answered «Не знаю» — they go to «Изучить» */
+  learnLessons?: string[]
 }
 
 export interface ProgressState {

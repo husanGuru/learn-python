@@ -183,6 +183,7 @@ function applyVerdicts(plan: Plan, st: PlacementState): Plan {
       if (r === 'learn' && items[id].s === 'skim') items[id] = { ...items[id], s: 'learn', by: 'test' }
     }
   }
+  for (const id of st.learnLessons ?? []) if (items[id] && items[id].s !== 'known') items[id] = { ...items[id], s: 'learn', by: 'test' }
   return { ...plan, items, tested: Date.now() }
 }
 
@@ -226,14 +227,17 @@ export function PlacementTest() {
     setResult({ verdicts: s.verdicts, titles: Object.fromEntries(s.mods.map((m) => [m.key, m.title])) })
   }
 
-  const answer = (ok: boolean) => {
+  const answer = (ok: boolean, dontKnow: boolean) => {
     if (!st) return
     const m = st.mods[st.i]
     const asked = st.asked + 1
+    const lesson = pool?.get(m.q[st.stage])?.lessonId
+    const learnLessons = dontKnow && lesson ? [...new Set([...(st.learnLessons ?? []), lesson])] : st.learnLessons
     if (st.stage === 0 && ok) return setPlacement({ ...st, asked, stage: 1 }) // earn a confirming question
     const verdict: Verdict = st.stage === 0 ? 'learn' : ok ? 'known' : 'skim'
     const next: PlacementState = {
       ...st,
+      learnLessons,
       asked,
       verdicts: { ...st.verdicts, [m.key]: verdict },
       fails: { ...st.fails, [m.track]: verdict === 'learn' ? (st.fails[m.track] ?? 0) + 1 : 0 },
@@ -287,10 +291,10 @@ export function PlacementTest() {
             q={pool.get(onScreen.key)!}
             label={`${onScreen.label} · вопрос ${shown ? answered : answered + 1} из ${total}`}
             nextLabel="Дальше →"
-            onAnswer={(ok) => {
+            onAnswer={(ok, dontKnow) => {
               // The saved state moves on right away; freeze what's on screen with the counts after this answer.
               const answeredNow = st!.asked + 1
-              answer(ok)
+              answer(ok, dontKnow)
               const after = useProgress.getState().placement
               setShown({ ...onScreen, answered: answeredNow, total: after ? totalQuestions(after) : answeredNow })
             }}

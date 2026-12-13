@@ -11,7 +11,8 @@ export interface Answer { q: Question; ok: boolean }
 export function SingleQuestion({ q, label, onAnswer, onNext, nextLabel }: {
   q: Question
   label: React.ReactNode
-  onAnswer: (ok: boolean) => void
+  /** dontKnow = the person pressed «Не знаю» instead of guessing (counts as a wrong answer) */
+  onAnswer: (ok: boolean, dontKnow: boolean) => void
   onNext: () => void
   nextLabel: string
 }) {
@@ -20,8 +21,14 @@ export function SingleQuestion({ q, label, onAnswer, onNext, nextLabel }: {
   const pick = (i: number) => {
     if (picked !== null) return
     setPicked(i)
-    onAnswer(options[i].correct)
+    onAnswer(options[i].correct, false)
   }
+  const dontKnow = () => {
+    if (picked !== null) return
+    setPicked(-1)
+    onAnswer(false, true)
+  }
+
   return (
     <section className="quiz session" data-testid="session">
       <div className="block-label">
@@ -41,6 +48,17 @@ export function SingleQuestion({ q, label, onAnswer, onNext, nextLabel }: {
           )
         })}
       </div>
+      {picked === null && (
+        <button className="btn btn-ghost dont-know" onClick={dontKnow} data-testid="dont-know">
+          🤷 Не знаю — покажи ответ
+        </button>
+      )}
+      {picked === -1 && (
+        <div className="dont-know-note" data-testid="dont-know-note">
+          Честно — это лучше, чем угадывать. Правильный ответ отмечен, а разобраться поможет урок{' '}
+          <Link to={`/t/${q.lessonId}`}>«{q.lessonTitle}»</Link>.
+        </div>
+      )}
       {picked !== null && q.block.explain && <Md className="prose quiz-explain">{q.block.explain}</Md>}
       {picked !== null && (
         <div className="predict-bar">

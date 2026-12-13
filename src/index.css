@@ -903,3 +903,6 @@ a.side-link:hover { background: var(--hover); color: var(--ink); }
 }
 .test-progress { display: grid; gap: 2px; margin: 6px 0 4px; }
 .test-progress .steps-bar.thin { margin: 8px 0 14px; }
+.dont-know { margin-top: 10px; width: 100%; justify-content: center; color: var(--ink-2); border-style: dashed; }
+.dont-know-note { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 0.93rem; }
+.dont-know-note a { color: var(--accent-ink); font-weight: 500; }
