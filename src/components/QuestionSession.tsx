@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Question } from '../course/questions'
-import { shuffle } from '../course/questions'
+import { shuffle, readSession, writeSession } from '../course/questions'
 import { Md } from './Md'
 import { IconCheck, IconX } from './icons'
 
@@ -52,25 +52,32 @@ export function SingleQuestion({ q, label, onAnswer, onNext, nextLabel }: {
 }
 
 /** One question at a time, a single attempt each — used by review and exams. */
-export function QuestionSession({ questions, onAnswer, onFinish, label }: {
+export function QuestionSession({ questions, onAnswer, onFinish, label, persistKey }: {
   questions: Question[]
   onAnswer?: (q: Question, ok: boolean) => void
   onFinish: (answers: Answer[]) => void
   label: string
+  /** Remember the position so leaving the page and coming back continues the same session. */
+  persistKey?: string
 }) {
-  const [idx, setIdx] = useState(0)
-  const [answers, setAnswers] = useState<Answer[]>([])
+  const keys = questions.map((q) => q.key)
+  const saved = persistKey ? readSession(persistKey) : null
+  const resumed = saved && saved.keys.join() === keys.join() ? saved : null
+  const [idx, setIdx] = useState(resumed?.idx ?? 0)
+  const [answers, setAnswers] = useState<Answer[]>(resumed ? resumed.oks.map((ok, i) => ({ q: questions[i], ok })) : [])
   const q = questions[idx]
   const last = idx + 1 >= questions.length
   return (
     <SingleQuestion
       key={idx}
       q={q}
-      label={`${label} · ${idx + 1} из ${questions.length}`}
+      label={`${label} · вопрос ${idx + 1} из ${questions.length} · ответов ${answers.length}`}
       nextLabel={last ? 'Завершить' : 'Дальше →'}
       onAnswer={(ok) => {
-        setAnswers((a) => [...a, { q, ok }])
+        const next = [...answers, { q, ok }]
+        setAnswers(next)
         onAnswer?.(q, ok)
+        if (persistKey) writeSession(persistKey, last ? null : { keys, idx: idx + 1, oks: next.map((a) => a.ok) })
       }}
       onNext={() => (last ? onFinish(answers) : setIdx(idx + 1))}
     />

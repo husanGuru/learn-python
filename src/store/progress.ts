@@ -21,6 +21,17 @@ export function levelOf(xp: number) {
 
 export type Theme = 'light' | 'dark' | 'system'
 
+/** Saved position of the placement test, so leaving the page (or reloading) doesn't restart it. */
+export interface PlacementState {
+  planCreated: number
+  mods: { key: string; title: string; track: string; lessons: string[]; q: string[] }[]
+  i: number
+  stage: number
+  asked: number
+  verdicts: Record<string, 'known' | 'skim' | 'learn'>
+  fails: Record<string, number>
+}
+
 export interface ProgressState {
   xp: number
   completed: Record<string, number> // lessonId -> timestamp
@@ -40,6 +51,7 @@ export interface ProgressState {
   exams: Record<string, number> // trackId -> best exam score, %
   plan: Plan | null // personal course; null = only the full course
   homeView: 'plan' | 'full'
+  placement: PlacementState | null
 
   addXp: (amount: number) => void
   markSolved: (key: string, xp: number, firstTry?: boolean) => void
@@ -54,6 +66,7 @@ export interface ProgressState {
   setPlan: (plan: Plan | null) => void
   setPlanStatus: (ids: string[], s: Status, by: 'test' | 'hand') => void
   setHomeView: (v: 'plan' | 'full') => void
+  setPlacement: (p: PlacementState | null) => void
 }
 
 /** Days until the next review for each Leitner box. */
@@ -82,6 +95,7 @@ const initial = {
   exams: {} as Record<string, number>,
   plan: null as Plan | null,
   homeView: 'plan' as 'plan' | 'full',
+  placement: null as PlacementState | null,
 }
 
 export const useProgress = create<ProgressState>()(
@@ -152,7 +166,7 @@ export const useProgress = create<ProgressState>()(
           checkAchievements()
         },
         setPlan: (plan) => {
-          set({ plan, homeView: plan ? 'plan' : 'full' })
+          set({ plan, homeView: plan ? 'plan' : 'full', placement: plan && get().placement?.planCreated === plan.created ? get().placement : null })
           checkAchievements()
         },
         setPlanStatus: (ids, s, by) => {
@@ -164,6 +178,7 @@ export const useProgress = create<ProgressState>()(
           checkAchievements()
         },
         setHomeView: (homeView) => set({ homeView }),
+        setPlacement: (placement) => set({ placement }),
         examResult: (trackId, pct) => {
           const best = get().exams[trackId] ?? 0
           const firstPass = pct >= EXAM_PASS && best < EXAM_PASS

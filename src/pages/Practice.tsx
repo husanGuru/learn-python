@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getTrack, lessonsOfTrack } from '../course/course'
-import { questionsOf, shuffle, type Question } from '../course/questions'
+import { questionsOf, shuffle, resumeFrom, type Question } from '../course/questions'
 import { QuestionSession, type Answer } from '../components/QuestionSession'
 import { useProgress, today, EXAM_PASS } from '../store/progress'
 import { NotFound } from './NotFound'
@@ -41,7 +41,12 @@ export function Review() {
 
   useEffect(() => {
     let alive = true
-    questionsOf(ids).then((qs) => alive && setPool(qs))
+    questionsOf(ids).then((qs) => {
+      if (!alive) return
+      setPool(qs)
+      const back = resumeFrom('review', qs)
+      if (back) setSession(back)
+    })
     return () => {
       alive = false
     }
@@ -69,7 +74,7 @@ export function Review() {
       ) : !ids.length ? (
         <p>Сначала пройди хотя бы один урок — его вопросы появятся здесь.</p>
       ) : session && !done ? (
-        <QuestionSession questions={session} label="Повторение" onAnswer={(q, ok) => reviewResult(q.key, ok)} onFinish={setDone} />
+        <QuestionSession questions={session} label="Повторение" persistKey="review" onAnswer={(q, ok) => reviewResult(q.key, ok)} onFinish={setDone} />
       ) : (
         <>
           {done && (
@@ -103,7 +108,12 @@ export function Exam() {
 
   useEffect(() => {
     let alive = true
-    questionsOf(lessonsOfTrack(trackId).filter((l) => l.available).map((l) => l.id)).then((qs) => alive && setPool(qs))
+    questionsOf(lessonsOfTrack(trackId).filter((l) => l.available).map((l) => l.id)).then((qs) => {
+      if (!alive) return
+      setPool(qs)
+      const back = resumeFrom(`exam:${trackId}`, qs)
+      if (back) setSession(back)
+    })
     return () => {
       alive = false
     }
@@ -121,6 +131,7 @@ export function Exam() {
       ) : session && !done ? (
         <QuestionSession
           questions={session}
+          persistKey={`exam:${track.id}`}
           label="Экзамен"
           onFinish={(a) => {
             setDone(a)

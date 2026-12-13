@@ -901,3 +901,5 @@ a.side-link:hover { background: var(--hover); color: var(--ink); }
   .setup-nav .btn { min-height: 46px; }
   .plan-cta { margin-left: -6px; margin-right: -6px; }
 }
+.test-progress { display: grid; gap: 2px; margin: 6px 0 4px; }
+.test-progress .steps-bar.thin { margin: 8px 0 14px; }

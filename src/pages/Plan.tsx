@@ -5,10 +5,10 @@ import {
   AREAS, EXPERIENCE, GOALS, LANGS, PY_LEVEL, MINUTES, buildPlan, planLessons, planStats, statusLabel, bridgeFamilies,
   type Answers, type Plan, type Status,
 } from '../course/personal'
-import { questionsOf, shuffle, type Question } from '../course/questions'
+import { questionsOf, shuffle, resumeFrom, type Question } from '../course/questions'
 import { QuestionSession, SingleQuestion, type Answer } from '../components/QuestionSession'
 import { loadBridge, familyLabel, type Family, type Bridge } from '../course/bridges'
-import { useProgress } from '../store/progress'
+import { useProgress, type PlacementState } from '../store/progress'
 import { Md } from '../components/Md'
 import { IconCheck } from '../components/icons'
 import { NotFound } from './NotFound'
@@ -140,7 +140,6 @@ export function PlanSetup() {
 // Like Duolingo's placement: one question per module; a right answer earns a second, harder-to-luck-into
 // question. Two right → the module is "known"; one wrong first → "learn". Two failed modules in a row stop
 // testing the rest of that track (it's clearly new), so the test stays short.
-interface Mod { key: string; title: string; track: string; lessons: string[]; qs: Question[] }
 const MAX_QUESTIONS = 24
 
 function modulesForTest(plan: Plan): { trackId: string; moduleId: string; title: string; lessons: string[] }[] {
@@ -157,17 +156,45 @@ function modulesForTest(plan: Plan): { trackId: string; moduleId: string; title:
 
 type Verdict = 'known' | 'skim' | 'learn'
 
+/** Where the test stands after `st`: which module comes next, or null when it is over. */
+function nextModule(st: PlacementState, from: number): number | null {
+  if (st.asked >= MAX_QUESTIONS) return null
+  let j = from
+  while (j < st.mods.length && (st.fails[st.mods[j].track] ?? 0) >= 2) j++
+  return j < st.mods.length ? j : null
+}
+
+/** Upper bound of questions in the whole test (shrinks as the test skips clearly-new tracks). */
+function totalQuestions(st: PlacementState): number {
+  let left = st.stage === 0 ? 2 : 1
+  const fails = { ...st.fails }
+  for (let j = st.i + 1; j < st.mods.length; j++) if ((fails[st.mods[j].track] ?? 0) < 2) left += 2
+  return Math.min(MAX_QUESTIONS, st.asked + left)
+}
+
+function applyVerdicts(plan: Plan, st: PlacementState): Plan {
+  const items = { ...plan.items }
+  for (const m of st.mods) {
+    const r = st.verdicts[m.key]
+    if (!r) continue
+    for (const id of m.lessons) {
+      if (!items[id]) continue
+      if (r === 'known') items[id] = { ...items[id], s: 'known', by: 'test', focus: undefined }
+      if (r === 'learn' && items[id].s === 'skim') items[id] = { ...items[id], s: 'learn', by: 'test' }
+    }
+  }
+  return { ...plan, items, tested: Date.now() }
+}
+
 export function PlacementTest() {
   const plan = useProgress((s) => s.plan)
+  const st = useProgress((s) => s.placement)
+  const setPlacement = useProgress((s) => s.setPlacement)
   const setPlan = useProgress((s) => s.setPlan)
-  const [mods, setMods] = useState<Mod[] | null>(null)
-  const [i, setI] = useState(0) // module index
-  const [stage, setStage] = useState(0) // 0 = first question, 1 = confirming question
-  const [lastOk, setLastOk] = useState<boolean | null>(null)
-  const [asked, setAsked] = useState(0)
-  const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({})
-  const [fails, setFails] = useState<Record<string, number>>({}) // consecutive failed modules per track
-  const [done, setDone] = useState(false)
+  const [pool, setPool] = useState<Map<string, Question> | null>(null)
+  // The question on screen stays put after answering (explanation + «Дальше») even though the saved state already moved on.
+  const [shown, setShown] = useState<{ key: string; label: string; answered: number; total: number } | null>(null)
+  const [result, setResult] = useState<{ verdicts: Record<string, Verdict>; titles: Record<string, string> } | null>(null)
 
   useEffect(() => {
     if (!plan) return
@@ -175,11 +202,15 @@ export function PlacementTest() {
     const list = modulesForTest(plan)
     questionsOf(list.flatMap((m) => m.lessons)).then((qs) => {
       if (!alive) return
-      setMods(
-        list
-          .map((m) => ({ key: `${m.trackId}/${m.moduleId}`, title: m.title, track: m.trackId, lessons: m.lessons, qs: shuffle(qs.filter((q) => m.lessons.includes(q.lessonId))) }))
-          .filter((m) => m.qs.length >= 2),
-      )
+      const byKey = new Map(qs.map((q) => [q.key, q]))
+      setPool(byKey)
+      const cur = useProgress.getState().placement
+      // Resume the saved test of this plan; otherwise pick two questions per module and start fresh.
+      if (cur && cur.planCreated === plan.created && cur.mods.every((m) => m.q.every((k) => byKey.has(k)))) return
+      const mods = list
+        .map((m) => ({ key: `${m.trackId}/${m.moduleId}`, title: m.title, track: m.trackId, lessons: m.lessons, q: shuffle(qs.filter((q) => m.lessons.includes(q.lessonId))).slice(0, 2).map((q) => q.key) }))
+        .filter((m) => m.q.length === 2)
+      setPlacement({ planCreated: plan.created, mods, i: 0, stage: 0, asked: 0, verdicts: {}, fails: {} })
     })
     return () => {
       alive = false
@@ -189,52 +220,32 @@ export function PlacementTest() {
 
   if (!plan) return <NotFound />
 
-  const finish = (v: Record<string, Verdict>) => {
-    const items = { ...plan.items }
-    for (const m of mods ?? []) {
-      const r = v[m.key]
-      if (!r) continue
-      for (const id of m.lessons) {
-        if (!items[id]) continue
-        if (r === 'known') items[id] = { ...items[id], s: 'known', by: 'test', focus: undefined }
-        if (r === 'learn' && items[id].s === 'skim') items[id] = { ...items[id], s: 'learn', by: 'test' }
-      }
+  const finish = (s: PlacementState) => {
+    setPlan(applyVerdicts(useProgress.getState().plan!, s))
+    setPlacement(null)
+    setResult({ verdicts: s.verdicts, titles: Object.fromEntries(s.mods.map((m) => [m.key, m.title])) })
+  }
+
+  const answer = (ok: boolean) => {
+    if (!st) return
+    const m = st.mods[st.i]
+    const asked = st.asked + 1
+    if (st.stage === 0 && ok) return setPlacement({ ...st, asked, stage: 1 }) // earn a confirming question
+    const verdict: Verdict = st.stage === 0 ? 'learn' : ok ? 'known' : 'skim'
+    const next: PlacementState = {
+      ...st,
+      asked,
+      verdicts: { ...st.verdicts, [m.key]: verdict },
+      fails: { ...st.fails, [m.track]: verdict === 'learn' ? (st.fails[m.track] ?? 0) + 1 : 0 },
     }
-    setPlan({ ...plan, items, tested: Date.now() })
-    setVerdicts(v)
-    setDone(true)
+    const j = nextModule(next, st.i + 1)
+    if (j === null) return finish(next)
+    setPlacement({ ...next, i: j, stage: 0 })
   }
 
-  // Move to the next module that is still worth asking about.
-  const advance = (v: Record<string, Verdict>, f: Record<string, number>, n: number) => {
-    let j = i + 1
-    while (mods && j < mods.length && (f[mods[j].track] ?? 0) >= 2) j++
-    if (!mods || j >= mods.length || n >= MAX_QUESTIONS) return finish(v)
-    setI(j)
-    setStage(0)
-    setLastOk(null)
-  }
-
-  const onNext = () => {
-    if (!mods) return
-    const m = mods[i]
-    const n = asked
-    if (stage === 0 && lastOk) {
-      setStage(1)
-      setLastOk(null)
-      return
-    }
-    const verdict: Verdict = stage === 0 ? 'learn' : lastOk ? 'known' : 'skim'
-    const v = { ...verdicts, [m.key]: verdict }
-    const f = { ...fails, [m.track]: verdict === 'learn' ? (fails[m.track] ?? 0) + 1 : 0 }
-    setVerdicts(v)
-    setFails(f)
-    advance(v, f, n)
-  }
-
-  if (done) {
-    const known = Object.entries(verdicts).filter(([, r]) => r === 'known')
-    const learn = Object.entries(verdicts).filter(([, r]) => r === 'learn')
+  if (result && !shown) {
+    const known = Object.entries(result.verdicts).filter(([, r]) => r === 'known')
+    const learn = Object.entries(result.verdicts).filter(([, r]) => r === 'learn')
     const s = planStats(useProgress.getState().plan!, useProgress.getState().completed)
     return (
       <div className="page narrow" data-testid="placement-done">
@@ -243,38 +254,49 @@ export function PlacementTest() {
           <div><strong>{known.length}</strong><span className="muted small">модулей ты уже знаешь — они отмечены «знаю»</span></div>
           <div><strong>≈ {hours(s.minutes)}</strong><span className="muted small">осталось в твоём курсе</span></div>
         </div>
-        {learn.length > 0 && (
-          <p className="muted">Стоит изучить внимательно: {learn.map(([k]) => mods?.find((m) => m.key === k)?.title).join(', ')}.</p>
-        )}
+        {learn.length > 0 && <p className="muted">Стоит изучить внимательно: {learn.map(([k]) => result.titles[k]).join(', ')}.</p>}
         <Link className="btn btn-primary" to="/plan">Открыть мой курс</Link>
       </div>
     )
   }
 
+  const ready = pool && ((st && st.planCreated === plan.created) || shown)
+  const cur = st && st.planCreated === plan.created ? st.mods[st.i] : null
+  const answered = shown ? shown.answered : (st?.asked ?? 0)
+  const total = shown ? shown.total : st ? totalQuestions(st) : 0
+  const onScreen = shown ?? (cur ? { key: cur.q[st!.stage], label: cur.title, answered, total } : null)
+
   return (
     <div className="page narrow">
       <Link to="/plan" className="back">← Мой курс</Link>
       <h1>Тест на знание тем</h1>
-      <p className="muted">Отвечай честно, без подсказок: тест подстраивается под ответы и пропускает то, что явно новое. Можно прервать в любой момент — результат сохранится.</p>
-      {mods === null ? (
+      <p className="muted">Отвечай честно, без подсказок: тест подстраивается под ответы и пропускает то, что явно новое. Можно уйти посмотреть тему и вернуться — тест продолжится с того же места.</p>
+      {!ready ? (
         <div className="skeleton"><div /> <div /></div>
-      ) : mods.length === 0 ? (
+      ) : !onScreen ? (
         <p>В твоём курсе нет тем, которые можно пропустить по тесту. <Link to="/plan">Открыть мой курс</Link></p>
       ) : (
         <>
-          <div className="steps-bar thin"><i className="on" style={{ width: `${(i / mods.length) * 100}%` }} /></div>
+          <div className="test-progress" data-testid="placement-progress">
+            <span>Ответил <strong>{answered}</strong> из <strong>{total}</strong></span>
+            <span className="muted small">число может уменьшиться — тест пропускает явно новые темы</span>
+            <div className="steps-bar thin"><i className="on" style={{ width: `${(answered / Math.max(total, 1)) * 100}%` }} /></div>
+          </div>
           <SingleQuestion
-            key={`${i}-${stage}`}
-            q={mods[i].qs[stage]}
-            label={`${mods[i].title} · вопрос ${asked + (lastOk === null ? 1 : 0)}`}
+            key={onScreen.key}
+            q={pool.get(onScreen.key)!}
+            label={`${onScreen.label} · вопрос ${shown ? answered : answered + 1} из ${total}`}
             nextLabel="Дальше →"
             onAnswer={(ok) => {
-              setLastOk(ok)
-              setAsked((n) => n + 1)
+              // The saved state moves on right away; freeze what's on screen with the counts after this answer.
+              const answeredNow = st!.asked + 1
+              answer(ok)
+              const after = useProgress.getState().placement
+              setShown({ ...onScreen, answered: answeredNow, total: after ? totalQuestions(after) : answeredNow })
             }}
-            onNext={onNext}
+            onNext={() => setShown(null)}
           />
-          <button className="link-btn" onClick={() => finish(verdicts)} data-testid="placement-stop">Закончить тест и сохранить результат</button>
+          <button className="link-btn" onClick={() => st && finish(st)} data-testid="placement-stop">Закончить тест и сохранить результат</button>
         </>
       )}
     </div>
@@ -294,7 +316,7 @@ export function ModuleCheck() {
 
   useEffect(() => {
     let alive = true
-    questionsOf(ids).then((all) => alive && setQs(shuffle(all).slice(0, 5)))
+    questionsOf(ids).then((all) => alive && setQs(resumeFrom(`check:${trackId}/${moduleId}`, all) ?? shuffle(all).slice(0, 5)))
     return () => {
       alive = false
     }
@@ -315,6 +337,7 @@ export function ModuleCheck() {
           <p className="muted">{qs.length} вопросов по всем урокам модуля, без подсказок. 80% и больше — модуль отметится как «знаю» в твоём курсе.</p>
           <QuestionSession
             questions={qs}
+            persistKey={`check:${trackId}/${moduleId}`}
             label="Проверка"
             onFinish={(a) => {
               setResult(a)
@@ -349,10 +372,12 @@ export function PlanPage() {
   const plan = useProgress((s) => s.plan)
   const completed = useProgress((s) => s.completed)
   const setPlan = useProgress((s) => s.setPlan)
+  const placement = useProgress((s) => s.placement)
   const navigate = useNavigate()
   if (!plan) return <PlanIntro />
   const st = planStats(plan, completed)
   const lessons = planLessons(plan)
+  const pending = placement && placement.planCreated === plan.created && placement.asked > 0 ? placement : null
   const families = bridgeFamilies(plan.answers) as Family[]
 
   return (
@@ -371,7 +396,7 @@ export function PlanPage() {
         </div>
         <div className="hero-actions">
           {st.next && <Link className="btn btn-primary" to={`/t/${st.next.id}`} data-testid="plan-continue">{st.done ? 'Продолжить' : 'Начать'}: {st.next.title}</Link>}
-          <Link className="btn btn-ghost" to="/plan/test" data-testid="plan-test-link">{plan.tested ? 'Пройти тест заново' : 'Пройти тест (5–10 мин)'}</Link>
+          <Link className="btn btn-ghost" to="/plan/test" data-testid="plan-test-link">{pending ? `Продолжить тест (ответов ${pending.asked})` : plan.tested ? 'Пройти тест заново' : 'Пройти тест (5–10 мин)'}</Link>
           <Link className="btn btn-ghost" to="/plan/setup">Изменить ответы</Link>
         </div>
         <p className="muted small plan-note">
