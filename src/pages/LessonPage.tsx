@@ -11,6 +11,7 @@ import { Exercise } from '../components/Exercise'
 import { Predict } from '../components/Predict'
 import { Order } from '../components/Order'
 import { Flow } from '../components/Flow'
+import { PlanBanner, PlanNext } from '../components/PlanBits'
 import { IconArrowLeft, IconArrowRight, IconCheck, IconLock, IconMenu } from '../components/icons'
 import { py } from '../py/runner'
 import { NotFound } from './NotFound'
@@ -107,6 +108,8 @@ function LessonBody({ id, lesson }: { id: string; lesson: ParsedLesson }) {
         </div>
       </header>
 
+      <PlanBanner id={id} />
+
       {blocks.map((b, i) => {
         switch (b.kind) {
           case 'md':
@@ -158,6 +161,8 @@ function LessonBody({ id, lesson }: { id: string; lesson: ParsedLesson }) {
           </button>
         )}
       </footer>
+
+      <PlanNext id={id} />
 
       <nav className="pager">
         {prev ? (

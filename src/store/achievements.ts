@@ -61,6 +61,13 @@ export const achievements: Achievement[] = [
   { id: 'streak-30', icon: '🌋', title: 'Железная воля', description: 'Занимайся 30 дней подряд', test: (s) => s.bestStreak >= 30 },
   { id: 'module', icon: '🧱', title: 'Модуль закрыт', description: 'Пройди все уроки одного модуля', test: moduleDone },
   ...trackAchievements(),
+  {
+    id: 'plan-done',
+    icon: '🧭',
+    title: 'Свой путь',
+    description: 'Пройди свой подобранный курс целиком',
+    test: (s) => !!s.plan && Object.entries(s.plan.items).every(([id, it]) => it.s === 'known' || s.completed[id]),
+  },
   { id: 'review-50', icon: '🐘', title: 'Память как у слона', description: 'Ответь на 50 вопросов в повторении', test: (s) => s.reviewed >= 50 },
   { id: 'exam-1', icon: '🏅', title: 'Экзаменатор', description: 'Сдай экзамен по любому треку', test: (s) => Object.values(s.exams).some((v) => v >= 80) },
   { id: 'exam-5', icon: '🏆', title: 'Отличник', description: 'Сдай экзамены по 5 трекам', test: (s) => Object.values(s.exams).filter((v) => v >= 80).length >= 5 },

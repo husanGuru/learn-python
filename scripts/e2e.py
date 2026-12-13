@@ -251,6 +251,38 @@ with sync_playwright() as p:
         assert xp_after == xp_before, f"XP после переноса {xp_after}, ожидалось {xp_before}"
     step("перенос прогресса по ссылке", transfer_link)
 
+    def personal_course():
+        page.goto(URL + "#/plan/setup")
+        page.locator(".chip", has_text="JavaScript").click()
+        page.locator("[data-testid=setup-next]").click()
+        page.locator(".choice", has_text="Работаю разработчиком").click()
+        page.locator("[data-testid=setup-next]").click()
+        page.locator("[data-testid=setup-next]").click()
+        page.locator(".chip", has_text="Веб").click()
+        page.locator("[data-testid=setup-next]").click()
+        page.locator(".chip", has_text="FastAPI").click()
+        page.locator("[data-testid=setup-next]").click()
+        expect(page.locator("[data-testid=plan-preview]")).to_be_visible()
+        page.locator("[data-testid=plan-save-test]").click()
+        expect(page.locator("[data-testid=session]")).to_be_visible(timeout=20000)
+        page.locator("[data-testid=session] .quiz-opt").first.click()
+        page.locator("[data-testid=session-next]").click()
+        page.locator("[data-testid=placement-stop]").click()
+        expect(page.locator("[data-testid=placement-done]")).to_be_visible()
+        page.goto(URL + "#/plan")
+        expect(page.locator("[data-testid=plan-progress]")).to_be_visible()
+        st = page.evaluate("JSON.parse(localStorage.getItem('learn-python-progress')).state")
+        tracks = {k.split('/')[0] for k in st["plan"]["items"]}
+        assert "fastapi" in tracks and "django" not in tracks, f"треки по целям: {tracks}"
+        page.goto(URL + "#/t/basics/lists")
+        expect(page.locator("[data-testid=plan-banner]")).to_be_visible()
+        expect(page.locator("[data-testid=bridge-note]")).to_be_visible(timeout=10000)
+        page.goto(URL + "#/")
+        expect(page.locator("[data-testid=plan-summary]")).to_be_visible()
+        page.locator("[data-testid=view-full]").click()
+        expect(page.locator(".track-card")).to_have_count(10)
+    step("подобранный курс: анкета, тест, план, заметки", personal_course)
+
     def profile():
         page.goto(URL + "#/me")
         expect(page.locator(".ach.got").first).to_be_visible()

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { achievements } from './achievements'
 import { toast } from './toasts'
+import type { Plan, Status } from '../course/personal'
 
 export const XP = { quiz: 5, quizRetry: 2, exercise: 15, order: 10, orderRetry: 5, run: 0 }
 
@@ -37,6 +38,8 @@ export interface ProgressState {
   review: Record<string, { box: number; due: string }> // spaced repetition of quiz questions
   reviewed: number // answers given in review sessions
   exams: Record<string, number> // trackId -> best exam score, %
+  plan: Plan | null // personal course; null = only the full course
+  homeView: 'plan' | 'full'
 
   addXp: (amount: number) => void
   markSolved: (key: string, xp: number, firstTry?: boolean) => void
@@ -48,6 +51,9 @@ export interface ProgressState {
   reset: () => void
   reviewResult: (key: string, ok: boolean) => void
   examResult: (trackId: string, pct: number) => void
+  setPlan: (plan: Plan | null) => void
+  setPlanStatus: (ids: string[], s: Status, by: 'test' | 'hand') => void
+  setHomeView: (v: 'plan' | 'full') => void
 }
 
 /** Days until the next review for each Leitner box. */
@@ -74,6 +80,8 @@ const initial = {
   review: {} as Record<string, { box: number; due: string }>,
   reviewed: 0,
   exams: {} as Record<string, number>,
+  plan: null as Plan | null,
+  homeView: 'plan' as 'plan' | 'full',
 }
 
 export const useProgress = create<ProgressState>()(
@@ -143,6 +151,19 @@ export const useProgress = create<ProgressState>()(
           else touchDay()
           checkAchievements()
         },
+        setPlan: (plan) => {
+          set({ plan, homeView: plan ? 'plan' : 'full' })
+          checkAchievements()
+        },
+        setPlanStatus: (ids, s, by) => {
+          const plan = get().plan
+          if (!plan) return
+          const items = { ...plan.items }
+          for (const id of ids) if (items[id]) items[id] = { ...items[id], s, by, focus: s === 'known' ? undefined : items[id].focus }
+          set({ plan: { ...plan, items } })
+          checkAchievements()
+        },
+        setHomeView: (homeView) => set({ homeView }),
         examResult: (trackId, pct) => {
           const best = get().exams[trackId] ?? 0
           const firstPass = pct >= EXAM_PASS && best < EXAM_PASS
@@ -160,7 +181,7 @@ export const useProgress = create<ProgressState>()(
 )
 
 // ── Backup: progress lives only in this browser, so let people carry it as a file ──
-const DATA_KEYS = ['xp', 'completed', 'solved', 'firstTry', 'activity', 'streak', 'bestStreak', 'lastActive', 'runs', 'lastLesson', 'unlocked', 'theme', 'code', 'review', 'reviewed', 'exams'] as const
+const DATA_KEYS = ['xp', 'completed', 'solved', 'firstTry', 'activity', 'streak', 'bestStreak', 'lastActive', 'runs', 'lastLesson', 'unlocked', 'theme', 'code', 'review', 'reviewed', 'exams', 'plan', 'homeView'] as const
 
 export function exportProgress(): string {
   const s = useProgress.getState()
@@ -186,6 +207,10 @@ export function importProgress(json: string): string | null {
     const v = d[k]
     if (v === undefined) continue
     const want = typeof (initial as Record<string, unknown>)[k]
+    if (k === 'plan') {
+      if (v === null || isObj(v)) next[k] = v
+      continue
+    }
     if (want !== 'undefined' && (want === 'object' ? !isObj(v) : typeof v !== want)) continue
     next[k] = v
   }

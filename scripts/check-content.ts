@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadPyodide } from 'pyodide'
-import { parseLesson } from '../src/course/parse.ts'
+import { parseLesson, parseFrontmatter } from '../src/course/parse.ts'
 import { tracks } from '../src/course/curriculum.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -149,6 +149,34 @@ if (existsSync(csDir)) {
   }
 }
 if (sheets) console.log(`\nШпаргалок проверено: ${sheets}`)
+
+// Bridges: src/bridges/<family>.md — "## <track>/<slug>" sections with notes for people who know another language.
+const brDir = join(root, 'src', 'bridges')
+if (existsSync(brDir)) {
+  for (const f of readdirSync(brDir).filter((f) => f.endsWith('.md')).sort()) {
+    const id = `bridges/${f}`
+    if (filter && !id.includes(filter)) continue
+    const src = readFileSync(join(brDir, f), 'utf8')
+    const { meta, body } = parseFrontmatter(src)
+    if (!meta.title || meta.title === 'Без названия') errors.push(`${id}: нет title`)
+    const parts = body.split(/^## /m).slice(1)
+    let notes = 0
+    for (const part of parts) {
+      const key = part.split('\n')[0].trim()
+      const text = part.slice(part.indexOf('\n') + 1)
+      if (key === 'overview') continue
+      notes++
+      if (!planned.has(key)) errors.push(`${id}: раздел «${key}» — нет такого урока в curriculum.ts`)
+      if (text.split(/\s+/).length > 220) warnings.push(`${id}: ${key} — заметка длиннее 220 слов`)
+      for (const m of text.matchAll(/^```python([^\n]*)\n([\s\S]*?)^```/gm)) {
+        if (/static/.test(m[1]) || usesPackages(m[2])) continue
+        const r = exec(m[2])
+        if (!r.ok) errors.push(`${id}: ${key} — python-пример падает: ${r.error}`)
+      }
+    }
+    console.log(`Мост ${f}: заметок ${notes}`)
+  }
+}
 
 console.log(`\nПроверено уроков: ${lessons}, задач: ${exercisesCount}`)
 console.log(`Запланировано: ${planned.size}, написано: ${files.length} (${Math.round((files.length / planned.size) * 100)}%)`)

@@ -7,38 +7,25 @@ import { IconCheck, IconX } from './icons'
 
 export interface Answer { q: Question; ok: boolean }
 
-/** One question at a time, a single attempt each — used by review and exams. */
-export function QuestionSession({ questions, onAnswer, onFinish, label }: {
-  questions: Question[]
-  onAnswer?: (q: Question, ok: boolean) => void
-  onFinish: (answers: Answer[]) => void
-  label: string
+/** One question, a single attempt; `onNext` appears after answering. */
+export function SingleQuestion({ q, label, onAnswer, onNext, nextLabel }: {
+  q: Question
+  label: React.ReactNode
+  onAnswer: (ok: boolean) => void
+  onNext: () => void
+  nextLabel: string
 }) {
-  const [idx, setIdx] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
-  const [answers, setAnswers] = useState<Answer[]>([])
-  const q = questions[idx]
   const options = useMemo(() => shuffle(q.block.options), [q])
-
   const pick = (i: number) => {
     if (picked !== null) return
     setPicked(i)
-    const ok = options[i].correct
-    setAnswers((a) => [...a, { q, ok }])
-    onAnswer?.(q, ok)
+    onAnswer(options[i].correct)
   }
-  const next = () => {
-    if (idx + 1 >= questions.length) onFinish(answers)
-    else {
-      setIdx(idx + 1)
-      setPicked(null)
-    }
-  }
-
   return (
     <section className="quiz session" data-testid="session">
       <div className="block-label">
-        {label} · {idx + 1} из {questions.length}
+        {label}
         <span className="spacer" />
         <Link to={`/t/${q.lessonId}`} className="muted small">{q.lessonTitle}</Link>
       </div>
@@ -57,11 +44,35 @@ export function QuestionSession({ questions, onAnswer, onFinish, label }: {
       {picked !== null && q.block.explain && <Md className="prose quiz-explain">{q.block.explain}</Md>}
       {picked !== null && (
         <div className="predict-bar">
-          <button className="btn btn-primary" onClick={next} data-testid="session-next">
-            {idx + 1 >= questions.length ? 'Завершить' : 'Дальше →'}
-          </button>
+          <button className="btn btn-primary" onClick={onNext} data-testid="session-next">{nextLabel}</button>
         </div>
       )}
     </section>
+  )
+}
+
+/** One question at a time, a single attempt each — used by review and exams. */
+export function QuestionSession({ questions, onAnswer, onFinish, label }: {
+  questions: Question[]
+  onAnswer?: (q: Question, ok: boolean) => void
+  onFinish: (answers: Answer[]) => void
+  label: string
+}) {
+  const [idx, setIdx] = useState(0)
+  const [answers, setAnswers] = useState<Answer[]>([])
+  const q = questions[idx]
+  const last = idx + 1 >= questions.length
+  return (
+    <SingleQuestion
+      key={idx}
+      q={q}
+      label={`${label} · ${idx + 1} из ${questions.length}`}
+      nextLabel={last ? 'Завершить' : 'Дальше →'}
+      onAnswer={(ok) => {
+        setAnswers((a) => [...a, { q, ok }])
+        onAnswer?.(q, ok)
+      }}
+      onNext={() => (last ? onFinish(answers) : setIdx(idx + 1))}
+    />
   )
 }

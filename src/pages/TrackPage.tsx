@@ -3,6 +3,7 @@ import { getTrack, lessonsOfTrack } from '../course/course'
 import { useProgress } from '../store/progress'
 import { IconCheck, IconLock } from '../components/icons'
 import { hasCheatsheet } from '../course/extras'
+import { statusLabel } from '../course/personal'
 import { NotFound } from './NotFound'
 
 export function TrackPage() {
@@ -10,6 +11,7 @@ export function TrackPage() {
   const track = getTrack(trackId)
   const completed = useProgress((s) => s.completed)
   const best = useProgress((s) => s.exams[trackId])
+  const plan = useProgress((s) => s.plan)
   if (!track) return <NotFound />
   const lessons = lessonsOfTrack(track.id)
   const done = lessons.filter((l) => completed[l.id]).length
@@ -63,6 +65,9 @@ export function TrackPage() {
                       </span>
                       <span className="lesson-title">{l.title}</span>
                       {!l.available && <span className="muted small">скоро</span>}
+                      {plan && l.available && !isDone && (plan.items[l.id]
+                        ? <span className={`st ${plan.items[l.id].s}`}>{statusLabel[plan.items[l.id].s]}</span>
+                        : <span className="st out" title="Не входит в твой подобранный курс">вне плана</span>)}
                     </>
                   )
                   return (
